@@ -43,10 +43,8 @@ export default function Home() {
         </div>
       )}
 
-      {/* DEL 2: HERO / VÄLKOMST MED GNISTOR */}
-      <div className="card hero-card" style={{ textAlign: 'center', padding: '56px 24px', position: 'relative' }}>
-        
-        {/* De svävande gnistorna */}
+      {/* DEL 2: HERO MED GNISTOR OCH TVÅ KNAPPAR */}
+      <div className="card" style={{ textAlign: 'center', padding: '56px 24px', position: 'relative' }}>
         <div className="hero-embers">
           <div className="ember"></div>
           <div className="ember"></div>
@@ -55,7 +53,6 @@ export default function Home() {
           <div className="ember"></div>
         </div>
 
-        {/* Innehållet (z-index 1 så det ligger OVANFÖR gnistorna) */}
         <div style={{ position: 'relative', zIndex: 1 }}>
           <h1 style={{ fontSize: '44px' }}>Insignia</h1>
           <p className="sub" style={{ fontSize: '18px', marginBottom: '8px' }}>
@@ -65,11 +62,10 @@ export default function Home() {
             United through honor. Built by community.
           </p>
           
-          {/* Knapparna */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
-            <Link to="/apply" className="btn">Apply for membership →</Link>
-            
-            {/* Discord-knappen (Byt ut länken mot er riktiga Discord-invite senare!) */}
+          {/* Tre knappar: Apply, Join, Discord */}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <Link to="/apply" className="btn">Apply for Membership</Link>
+            <Link to="/join" className="btn" style={{ background: '#3ECF8E' }}>Already in Guild? Join Here</Link>
             <a href="https://discord.gg/your-invite-link" target="_blank" rel="noopener noreferrer" className="btn discord-btn">
               Join our Discord
             </a>
@@ -79,8 +75,6 @@ export default function Home() {
 
       {/* DEL 3: RAIDS OCH KLASSER */}
       <div className="grid grid-2" style={{ marginTop: '24px' }}>
-        
-        {/* Upcoming Raids */}
         <div className="card">
           <h3 style={{ marginBottom: '16px' }}>🗓️ Upcoming Raids</h3>
           {upcomingRaids.length === 0 ? (
@@ -108,7 +102,6 @@ export default function Home() {
           )}
         </div>
 
-        {/* Klasser */}
         <div className="card">
           <h3 style={{ marginBottom: '16px' }}>⚔️ Classes</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
