@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { CLASSES, SPECS, ROLES } from '../lib/wow'
 
+// 🔐 SÄKERHETSKOD - Ändra denna till valfri kod!
+   const GUILD_INVITE_CODE = 'RAIDERS60'
+
 export default function Join() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [email, setEmail] = useState('')
@@ -10,6 +13,7 @@ export default function Join() {
   const [charClass, setCharClass] = useState('Warrior')
   const [charSpec, setCharSpec] = useState('Arms')
   const [charRole, setCharRole] = useState('DPS')
+  const [inviteCode, setInviteCode] = useState('')
   const [message, setMessage] = useState('')
 
   useEffect(() => {
@@ -29,6 +33,12 @@ export default function Join() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setMessage('')
+
+    // 🔐 Kolla att koden stämmer
+    if (inviteCode !== GUILD_INVITE_CODE) {
+      setMessage('❌ Invalid invite code. Please check Discord for the correct code.')
+      return
+    }
 
     // Steg 1: Skapa konto om de inte är inloggade
     if (!isLoggedIn) {
@@ -51,7 +61,7 @@ export default function Join() {
       experience: 'Existing guild member',
       availability: 'Active',
       why_us: 'Joined via existing member portal',
-      status: 'approved' // <--- Auto-godkänd!
+      status: 'approved'
     }])
 
     if (error) {
@@ -88,6 +98,24 @@ export default function Join() {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
+          {/* 🔐 INVITE CODE - Måste fyllas i först! */}
+          <div style={{ padding: '16px', background: 'rgba(255, 215, 0, 0.05)', border: '1px solid rgba(255, 215, 0, 0.3)', borderRadius: '8px' }}>
+            <label style={{ display: 'block', color: '#FFD700', fontWeight: 'bold', marginBottom: '8px', fontSize: '14px' }}>
+              🔐 Guild Invite Code (Required)
+            </label>
+            <input 
+              type="text" 
+              placeholder="Enter the code from Discord" 
+              value={inviteCode} 
+              onChange={(e) => setInviteCode(e.target.value)} 
+              required
+              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px', width: '100%' }} 
+            />
+            <p style={{ fontSize: '12px', color: '#8B96B0', marginTop: '8px', marginBottom: 0 }}>
+              Don't have the code? Ask an officer in Discord!
+            </p>
+          </div>
+
           {!isLoggedIn && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '16px', borderBottom: '1px solid #1E2A45' }}>
               <h3 style={{ color: '#3ECF8E', marginBottom: '4px' }}>1. Create Account</h3>
