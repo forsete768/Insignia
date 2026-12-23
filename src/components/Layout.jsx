@@ -2,7 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 
 const links = [
   { to: '/', label: 'Home', end: true },
-  { to: '/forum', label: 'Forum' }, // <-- Nu är Forum tillbaka!
+  { to: '/forum', label: 'Forum' },
   { to: '/roster', label: 'Roster' },
   { to: '/raids', label: 'Raids' },
   { to: '/apply', label: 'Apply' },
@@ -24,7 +24,8 @@ export default function Layout() {
                 {l.label}
               </NavLink>
             ))}
-            <NavLink to="/login">Login</NavLink>
+            {/* Ändrad text från Login till Officer Login */}
+            <NavLink to="/login">Officer Login</NavLink>
           </nav>
         </div>
       </header>
