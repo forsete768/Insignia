@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
-import { CLASSES } from '../lib/wow'
+import { CLASSES, SPECS, ROLES } from '../lib/wow'
 
 export default function Admin() {
   const [user, setUser] = useState(null)
@@ -18,6 +18,18 @@ export default function Admin() {
   // Nyheter state
   const [newsTitle, setNewsTitle] = useState('')
   const [newsContent, setNewsContent] = useState('')
+
+  // Guide state (NY!)
+  const [guideTitle, setGuideTitle] = useState('')
+  const [guideClass, setGuideClass] = useState('Warrior')
+  const [guideContent, setGuideContent] = useState('')
+
+  // Befintlig medlem state
+  const [memChar, setMemChar] = useState('')
+  const [memClass, setMemClass] = useState('Warrior')
+  const [memSpec, setMemSpec] = useState('Arms')
+  const [memRole, setMemRole] = useState('DPS')
+  const [memEmail, setMemEmail] = useState('')
 
   useEffect(() => {
     checkAccess()
@@ -47,7 +59,6 @@ export default function Admin() {
       console.error('Error fetching applications:', error)
       setMessage('❌ Error loading applications: ' + error.message)
     } else {
-      console.log('Fetched applications:', data)
       setApplications(data || [])
     }
   }
@@ -111,6 +122,46 @@ export default function Admin() {
     }
   }
 
+  // NY FUNKTION: Posta Guide
+  const handlePostGuide = async (e) => {
+    e.preventDefault()
+    const { error } = await supabase.from('guides').insert([{
+      title: guideTitle,
+      wow_class: guideClass,
+      content: guideContent
+    }])
+
+    if (!error) {
+      setMessage('✅ Guide posted!')
+      setGuideTitle('')
+      setGuideContent('')
+    } else {
+      setMessage('❌ Error: ' + error.message)
+    }
+  }
+
+  const handleAddExistingMember = async (e) => {
+    e.preventDefault()
+    const { error } = await supabase.from('applications').insert([{
+      character_name: memChar,
+      wow_class: memClass,
+      wow_spec: memSpec,
+      role: memRole,
+      experience: 'Existing guild member',
+      availability: 'Active',
+      why_us: 'Added by officer',
+      status: 'approved'
+    }])
+
+    if (!error) {
+      setMessage(`✅ ${memChar} added to Roster!`)
+      setMemChar(''); setMemEmail('')
+      fetchApplications()
+    } else {
+      setMessage('❌ Error: ' + error.message)
+    }
+  }
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
     window.location.href = '/login'
@@ -132,7 +183,7 @@ export default function Admin() {
         <button onClick={handleLogout} className="btn" style={{ background: '#FF6B6B' }}>Logout</button>
       </div>
 
-      {message && <p style={{ color: '#3ECF8E', marginBottom: '16px' }}>{message}</p>}
+      {message && <p style={{ color: '#3ECF8E', marginBottom: '16px', fontWeight: 'bold' }}>{message}</p>}
 
       {/* DEL 1: NYHETER */}
       <div className="card" style={{ marginBottom: '32px', borderColor: '#4C8DFF' }}>
@@ -158,7 +209,91 @@ export default function Admin() {
         </form>
       </div>
 
-      {/* DEL 2: ANSÖKNINGAR */}
+      {/* DEL 2: GUIDES (NY!) */}
+      <div className="card" style={{ marginBottom: '32px', borderColor: '#9C27B0' }}>
+        <h2 style={{ marginBottom: '16px', color: '#9C27B0' }}>📖 Post Class Guide / Macro</h2>
+        <form onSubmit={handlePostGuide} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
+            <input 
+              type="text" 
+              placeholder="Guide Title (e.g. Fury Warrior BiS)" 
+              value={guideTitle} 
+              onChange={(e) => setGuideTitle(e.target.value)} 
+              required
+              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }} 
+            />
+            <select 
+              value={guideClass} 
+              onChange={(e) => setGuideClass(e.target.value)}
+              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }}
+            >
+              {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <textarea 
+            placeholder="Write your guide, macro, or tips here..." 
+            value={guideContent} 
+            onChange={(e) => setGuideContent(e.target.value)} 
+            required
+            rows="4"
+            style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px', fontFamily: 'inherit', resize: 'vertical' }} 
+          />
+          <button type="submit" className="btn" style={{ background: '#9C27B0' }}>Post Guide</button>
+        </form>
+      </div>
+
+      {/* DEL 3: ADD EXISTING MEMBER */}
+      <div className="card" style={{ marginBottom: '32px', borderColor: '#3ECF8E' }}>
+        <h2 style={{ marginBottom: '8px', color: '#3ECF8E' }}>👥 Add Existing Guild Member</h2>
+        <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>
+          Use this for players who are already in the guild — no application needed. They'll appear on the Roster instantly.
+        </p>
+        <form onSubmit={handleAddExistingMember} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <input 
+              type="text" 
+              placeholder="Character name" 
+              value={memChar} 
+              onChange={(e) => setMemChar(e.target.value)} 
+              required
+              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }} 
+            />
+            <input 
+              type="email" 
+              placeholder="Email (optional, for linking)" 
+              value={memEmail} 
+              onChange={(e) => setMemEmail(e.target.value)}
+              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }} 
+            />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+            <select 
+              value={memClass} 
+              onChange={(e) => { setMemClass(e.target.value); setMemSpec(SPECS[e.target.value][0]); }}
+              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }}
+            >
+              {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select 
+              value={memSpec} 
+              onChange={(e) => setMemSpec(e.target.value)}
+              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }}
+            >
+              {SPECS[memClass].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <select 
+              value={memRole} 
+              onChange={(e) => setMemRole(e.target.value)}
+              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }}
+            >
+              {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          <button type="submit" className="btn" style={{ background: '#3ECF8E' }}>Add to Roster</button>
+        </form>
+      </div>
+
+      {/* DEL 4: ANSÖKNINGAR */}
       <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '16px' }}>📝 Applications ({applications.length} total, {applications.filter(a => a.status === 'pending').length} pending)</h2>
         
@@ -195,7 +330,7 @@ export default function Admin() {
         )}
       </div>
 
-      {/* DEL 3: ADD LOOT */}
+      {/* DEL 5: ADD LOOT */}
       <div className="card" style={{ marginBottom: '32px', borderColor: '#FFD700' }}>
         <h2 style={{ marginBottom: '16px', color: '#FFD700' }}>💰 Add Loot Drop</h2>
         <form onSubmit={handleAddLoot} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -217,11 +352,14 @@ export default function Admin() {
         </form>
       </div>
 
-      {/* DEL 4: MEDLEMMAR */}
+      {/* DEL 6: MEDLEMMAR (inloggade konton) */}
       <div className="card">
-        <h2 style={{ marginBottom: '16px' }}>👥 Guild Members</h2>
+        <h2 style={{ marginBottom: '16px' }}>🔑 Registered Accounts (Login)</h2>
+        <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>
+          These are players who have created a login account. Use "Make Officer" to give them admin rights.
+        </p>
         {profiles.length === 0 ? (
-          <p className="sub">No members yet.</p>
+          <p className="sub">No accounts yet.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {profiles.map(profile => (
