@@ -38,8 +38,18 @@ export default function Admin() {
   }
 
   const fetchApplications = async () => {
-    const { data } = await supabase.from('applications').select('*').order('created_at', { ascending: false })
-    if (data) setApplications(data)
+    const { data, error } = await supabase
+      .from('applications')
+      .select('*')
+      .order('created_at', { ascending: false })
+    
+    if (error) {
+      console.error('Error fetching applications:', error)
+      setMessage('❌ Error loading applications: ' + error.message)
+    } else {
+      console.log('Fetched applications:', data)
+      setApplications(data || [])
+    }
   }
 
   const fetchProfiles = async () => {
@@ -52,6 +62,8 @@ export default function Admin() {
     if (!error) {
       setMessage(`✅ Application ${decision}!`)
       fetchApplications()
+    } else {
+      setMessage('❌ Error: ' + error.message)
     }
   }
 
@@ -61,6 +73,8 @@ export default function Admin() {
     if (!error) {
       setMessage(`✅ Role updated to ${newRole}!`)
       fetchProfiles()
+    } else {
+      setMessage('❌ Error: ' + error.message)
     }
   }
 
@@ -81,7 +95,6 @@ export default function Admin() {
     }
   }
 
-  // NY FUNKTION: Posta nyhet
   const handlePostNews = async (e) => {
     e.preventDefault()
     const { error } = await supabase.from('news').insert([{
@@ -147,7 +160,7 @@ export default function Admin() {
 
       {/* DEL 2: ANSÖKNINGAR */}
       <div className="card" style={{ marginBottom: '32px' }}>
-        <h2 style={{ marginBottom: '16px' }}>📝 Pending Applications ({applications.filter(a => a.status === 'pending').length})</h2>
+        <h2 style={{ marginBottom: '16px' }}>📝 Applications ({applications.length} total, {applications.filter(a => a.status === 'pending').length} pending)</h2>
         
         {applications.length === 0 ? (
           <p className="sub">No applications yet.</p>

@@ -169,3 +169,51 @@ button { font-family: 'Inter', sans-serif; }
   color: var(--gold); 
   font-weight: bold; 
 }
+
+/* ============================================
+   SUBTILA GNISTOR (EMBERS) FÖR HERO-SEKTIONEN
+   ============================================ */
+.hero-embers {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 12px; /* Följer kortets rundning */
+}
+.ember {
+  position: absolute;
+  bottom: -10px;
+  width: 3px;
+  height: 3px;
+  background: #ffaa00;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #ffaa00, 0 0 15px #ff4500;
+  animation: rise 5s infinite ease-in;
+  opacity: 0;
+}
+.ember:nth-child(1) { left: 10%; animation-duration: 4s; animation-delay: 0s; }
+.ember:nth-child(2) { left: 30%; animation-duration: 6s; animation-delay: 1s; }
+.ember:nth-child(3) { left: 50%; animation-duration: 5s; animation-delay: 2s; }
+.ember:nth-child(4) { left: 70%; animation-duration: 7s; animation-delay: 0.5s; }
+.ember:nth-child(5) { left: 90%; animation-duration: 4.5s; animation-delay: 1.5s; }
+
+@keyframes rise {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  20% { opacity: 0.8; }
+  80% { opacity: 0.5; }
+  100% { transform: translateY(-250px) scale(0.5); opacity: 0; }
+}
+
+/* ============================================
+   DISCORD-KNAPP STYLING
+   ============================================ */
+.discord-btn {
+  background: #5865F2 !important;
+  color: white !important;
+  box-shadow: 0 4px 15px rgba(88, 101, 242, 0.3);
+}
+.discord-btn:hover {
+  background: #4752C4 !important;
+  box-shadow: 0 6px 20px rgba(88, 101, 242, 0.6);
+}
