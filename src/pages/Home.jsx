@@ -13,12 +13,21 @@ export default function Home() {
   }, [])
 
   const fetchNews = async () => {
-    const { data } = await supabase.from('news').select('*').order('created_at', { ascending: false }).limit(3)
+    const { data } = await supabase
+      .from('news')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(3)
     if (data) setNews(data)
   }
 
   const fetchRaids = async () => {
-    const { data } = await supabase.from('raids').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(3)
+    const { data } = await supabase
+      .from('raids')
+      .select('*')
+      .eq('status', 'open')
+      .order('created_at', { ascending: false })
+      .limit(3)
     if (data) setUpcomingRaids(data)
   }
 
@@ -31,12 +40,14 @@ export default function Home() {
     <>
       {news.length > 0 && (
         <div className="card" style={{ marginBottom: '32px' }}>
-          <h2 style={{ marginBottom: '20px', borderBottom: '1px solid #1E2A45', paddingBottom: '12px' }}>📢 Latest News</h2>
+          <h2 style={{ marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '12px' }}>
+            📢 Latest News
+          </h2>
           {news.map(item => (
             <div key={item.id} className="news-item">
               <div className="news-date">{formatDate(item.created_at)}</div>
               <h3 style={{ fontSize: '18px', marginBottom: '8px', color: '#E6EAF2' }}>{item.title}</h3>
-              <p style={{ color: '#8B96B0', lineHeight: '1.6' }}>{item.content}</p>
+              <p style={{ color: '#B8C2D9', lineHeight: '1.6' }}>{item.content}</p>
             </div>
           ))}
         </div>
@@ -56,14 +67,26 @@ export default function Home() {
           <p className="sub" style={{ fontSize: '18px', marginBottom: '8px' }}>
             A guild for serious raiders in WoW Forever.
           </p>
-          <p style={{ color: '#4C8DFF', fontStyle: 'italic', marginBottom: '32px', fontSize: '16px', letterSpacing: '1px' }}>
+          <p style={{
+            color: '#4C8DFF',
+            fontStyle: 'italic',
+            marginBottom: '32px',
+            fontSize: '16px',
+            letterSpacing: '1px',
+            textShadow: '0 2px 6px rgba(0,0,0,0.9)'
+          }}>
             United through honor. Built by community.
           </p>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <Link to="/apply" className="btn">Apply for Membership</Link>
             <Link to="/join" className="btn" style={{ background: '#3ECF8E' }}>Already in Guild? Join Here</Link>
-            <a href="https://discord.gg/your-invite-link" target="_blank" rel="noopener noreferrer" className="btn discord-btn">
+            <a
+              href="https://discord.gg/your-invite-link"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn discord-btn"
+            >
               Join our Discord
             </a>
           </div>
@@ -74,21 +97,36 @@ export default function Home() {
         <div className="card">
           <h3 style={{ marginBottom: '16px' }}>🗓️ Upcoming Raids</h3>
           {upcomingRaids.length === 0 ? (
-            <p className="sub" style={{ marginBottom: 0, fontSize: '14px' }}>No upcoming raids scheduled yet.</p>
+            <p className="sub" style={{ marginBottom: 0, fontSize: '14px' }}>
+              No upcoming raids scheduled yet.
+            </p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {upcomingRaids.map(raid => (
                 <div key={raid.id} style={{
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  padding: '12px', background: 'rgba(10, 14, 26, 0.7)', borderRadius: '8px', border: '1px solid #1E2A45'
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '12px',
+                  background: 'rgba(10, 14, 26, 0.7)',
+                  borderRadius: '8px',
+                  border: '1px solid #1E2A45'
                 }}>
                   <div>
-                    <div style={{ fontWeight: 'bold', color: '#E6EAF2', fontSize: '15px' }}>{raid.name}</div>
-                    <div style={{ fontSize: '12px', color: '#8B96B0', marginTop: '2px' }}>{raid.raid_date}</div>
+                    <div style={{ fontWeight: 'bold', color: '#E6EAF2', fontSize: '15px' }}>
+                      {raid.name}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#8B96B0', marginTop: '2px' }}>
+                      {raid.raid_date}
+                    </div>
                   </div>
                   <span style={{
-                    fontSize: '12px', color: '#3ECF8E', fontWeight: 'bold',
-                    background: 'rgba(62, 207, 142, 0.1)', padding: '4px 8px', borderRadius: '4px'
+                    fontSize: '12px',
+                    color: '#3ECF8E',
+                    fontWeight: 'bold',
+                    background: 'rgba(62, 207, 142, 0.1)',
+                    padding: '4px 8px',
+                    borderRadius: '4px'
                   }}>
                     {raid.size}-man
                   </span>
@@ -102,7 +140,15 @@ export default function Home() {
           <h3 style={{ marginBottom: '16px' }}>⚔️ Classes</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {Object.entries(CLASS_COLORS).map(([cls, color]) => (
-              <span key={cls} style={{ color: color, fontWeight: 'bold', fontSize: '14px', background: 'rgba(30, 42, 69, 0.7)', padding: '4px 12px', borderRadius: '20px' }}>
+              <span key={cls} style={{
+                color: color,
+                fontWeight: 'bold',
+                fontSize: '14px',
+                background: 'rgba(30, 42, 69, 0.8)',
+                padding: '4px 12px',
+                borderRadius: '20px',
+                textShadow: '0 1px 3px rgba(0,0,0,0.8)'
+              }}>
                 {cls}
               </span>
             ))}
