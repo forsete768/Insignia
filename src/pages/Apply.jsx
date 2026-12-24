@@ -1,11 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom' // <-- Ny import för att fixa länken!
 import { supabase } from '../supabaseClient'
 import { CLASSES, SPECS, ROLES } from '../lib/wow'
 
 export default function Apply() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [charName, setCharName] = useState('')
   const [charClass, setCharClass] = useState('Warrior')
   const [charSpec, setCharSpec] = useState('Arms')
@@ -14,14 +12,6 @@ export default function Apply() {
   const [availability, setAvailability] = useState('')
   const [whyUs, setWhyUs] = useState('')
   const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    const checkUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) setIsLoggedIn(true)
-    }
-    checkUser()
-  }, [])
 
   const handleClassChange = (e) => {
     const newClass = e.target.value
@@ -33,17 +23,6 @@ export default function Apply() {
     e.preventDefault()
     setMessage('')
 
-    if (!isLoggedIn) {
-      const { error } = await supabase.auth.signUp({
-        email: email,
-        password: password
-      })
-      if (error) {
-        setMessage('❌ ' + error.message)
-        return
-      }
-    }
-
     const { error } = await supabase.from('applications').insert([{
       character_name: charName,
       wow_class: charClass,
@@ -52,7 +31,7 @@ export default function Apply() {
       experience: experience,
       availability: availability,
       why_us: whyUs,
-      status: 'pending' // <--- Måste granskas av officer!
+      status: 'pending'
     }])
 
     if (error) {
@@ -60,7 +39,6 @@ export default function Apply() {
     } else {
       setMessage('✅ Application sent! An officer will review it shortly.')
       setCharName(''); setExperience(''); setAvailability(''); setWhyUs('')
-      if (!isLoggedIn) { setEmail(''); setPassword('') }
     }
   }
 
@@ -69,7 +47,7 @@ export default function Apply() {
       <div className="card">
         <h1 style={{ textAlign: 'center', marginBottom: '8px' }}>Apply for Membership</h1>
         <p className="sub" style={{ textAlign: 'center', marginBottom: '32px' }}>
-          New to Insignia? Tell us about yourself — an officer will review your application.
+          New to Insignia? Tell us about yourself — no account needed!
         </p>
 
         {message && (
@@ -86,20 +64,7 @@ export default function Apply() {
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          
-          {!isLoggedIn && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '16px', borderBottom: '1px solid #1E2A45' }}>
-              <h3 style={{ color: '#4C8DFF', marginBottom: '4px' }}>1. Create Account</h3>
-              <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required
-                style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }} />
-              <input type="password" placeholder="Password (min 6 characters)" value={password} onChange={(e) => setPassword(e.target.value)} required minLength="6"
-                style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }} />
-            </div>
-          )}
-
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <h3 style={{ color: '#4C8DFF', marginBottom: '4px' }}>{isLoggedIn ? 'Your Character' : '2. Character Info'}</h3>
-            
             <input type="text" placeholder="Character Name" value={charName} onChange={(e) => setCharName(e.target.value)} required
               style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }} />
 
@@ -131,8 +96,9 @@ export default function Apply() {
           <button type="submit" className="btn" style={{ marginTop: '8px' }}>Submit Application</button>
         </form>
 
+        {/* FIXAD LÄNK: <Link> istället för <a> */}
         <p style={{ textAlign: 'center', marginTop: '24px', fontSize: '14px', color: '#8B96B0' }}>
-          Already in the guild? <a href="/join" style={{ color: '#3ECF8E', fontWeight: 'bold' }}>Join directly here →</a>
+          Already in the guild? <Link to="/join" style={{ color: '#3ECF8E', fontWeight: 'bold' }}>Join directly here →</Link>
         </p>
       </div>
     </div>
