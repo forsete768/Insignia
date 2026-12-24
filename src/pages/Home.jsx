@@ -82,7 +82,7 @@ export default function Home() {
             <Link to="/apply" className="btn">Apply for Membership</Link>
             <Link to="/join" className="btn" style={{ background: '#3ECF8E' }}>Already in Guild? Join Here</Link>
             <a
-              href="https://discord.gg/your-invite-link"
+              href="https://discord.gg/4T9A5EqQb"
               target="_blank"
               rel="noopener noreferrer"
               className="btn discord-btn"
