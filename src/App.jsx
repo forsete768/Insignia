@@ -9,7 +9,7 @@ import Admin from './pages/Admin'
 import Roster from './pages/Roster'
 import Forum from './pages/Forum'
 import Guides from './pages/Guides'
-import Progress from './pages/Progress' // <-- Se till att denna import finns!
+import Progress from './pages/Progress'
 
 function App() {
   return (
@@ -19,7 +19,7 @@ function App() {
         <Route path="forum" element={<Forum />} />
         <Route path="roster" element={<Roster />} />
         <Route path="raids" element={<Raids />} />
-        <Route path="progress" element={<Progress />} /> // <-- Se till att denna rad finns!
+        <Route path="progress" element={<Progress />} />
         <Route path="guides" element={<Guides />} />
         <Route path="apply" element={<Apply />} />
         <Route path="join" element={<Join />} />
