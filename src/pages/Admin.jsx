@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { CLASSES, SPECS, ROLES } from '../lib/wow'
 
 const ADMIN_RAIDS = ['Barrow Deeps', 'Hyjal Summit', "Onyxia's Lair"]
 
 export default function Admin() {
+  const navigate = useNavigate()
   const [user, setUser] = useState(null)
   const [isOfficer, setIsOfficer] = useState(false)
   const [applications, setApplications] = useState([])
@@ -191,7 +193,7 @@ export default function Admin() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
-    window.location.href = '/login'
+    navigate('/login')
   }
 
   if (!isOfficer) {
@@ -287,7 +289,7 @@ export default function Admin() {
         </form>
       </div>
 
-      {/* === DEL 3: RAID PROGRESS (NY GUL RUTA!) === */}
+      {/* === DEL 3: RAID PROGRESS === */}
       <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #FFD700', paddingLeft: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
           <h2 style={{ color: '#FFD700', margin: 0 }}>🏆 Raid Progress</h2>
