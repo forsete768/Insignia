@@ -29,7 +29,6 @@ export default function Home() {
 
   return (
     <>
-      {/* DEL 1: NYHETER */}
       {news.length > 0 && (
         <div className="card" style={{ marginBottom: '32px' }}>
           <h2 style={{ marginBottom: '20px', borderBottom: '1px solid #1E2A45', paddingBottom: '12px' }}>📢 Latest News</h2>
@@ -43,7 +42,6 @@ export default function Home() {
         </div>
       )}
 
-      {/* DEL 2: HERO MED GNISTOR OCH TVÅ KNAPPAR */}
       <div className="card" style={{ textAlign: 'center', padding: '56px 24px', position: 'relative' }}>
         <div className="hero-embers">
           <div className="ember"></div>
@@ -54,15 +52,14 @@ export default function Home() {
         </div>
 
         <div style={{ position: 'relative', zIndex: 1 }}>
-          <h1 style={{ fontSize: '44px' }}>Insignia</h1>
+          <h1 className="hero-title">Insignia</h1>
           <p className="sub" style={{ fontSize: '18px', marginBottom: '8px' }}>
             A guild for serious raiders in WoW Forever.
           </p>
           <p style={{ color: '#4C8DFF', fontStyle: 'italic', marginBottom: '32px', fontSize: '16px', letterSpacing: '1px' }}>
             United through honor. Built by community.
           </p>
-          
-          {/* Tre knappar: Apply, Join, Discord */}
+
           <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <Link to="/apply" className="btn">Apply for Membership</Link>
             <Link to="/join" className="btn" style={{ background: '#3ECF8E' }}>Already in Guild? Join Here</Link>
@@ -73,7 +70,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* DEL 3: RAIDS OCH KLASSER */}
       <div className="grid grid-2" style={{ marginTop: '24px' }}>
         <div className="card">
           <h3 style={{ marginBottom: '16px' }}>🗓️ Upcoming Raids</h3>
@@ -82,15 +78,15 @@ export default function Home() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {upcomingRaids.map(raid => (
-                <div key={raid.id} style={{ 
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
-                  padding: '12px', background: '#0A0E1A', borderRadius: '8px', border: '1px solid #1E2A45' 
+                <div key={raid.id} style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  padding: '12px', background: 'rgba(10, 14, 26, 0.7)', borderRadius: '8px', border: '1px solid #1E2A45'
                 }}>
                   <div>
                     <div style={{ fontWeight: 'bold', color: '#E6EAF2', fontSize: '15px' }}>{raid.name}</div>
                     <div style={{ fontSize: '12px', color: '#8B96B0', marginTop: '2px' }}>{raid.raid_date}</div>
                   </div>
-                  <span style={{ 
+                  <span style={{
                     fontSize: '12px', color: '#3ECF8E', fontWeight: 'bold',
                     background: 'rgba(62, 207, 142, 0.1)', padding: '4px 8px', borderRadius: '4px'
                   }}>
@@ -106,7 +102,7 @@ export default function Home() {
           <h3 style={{ marginBottom: '16px' }}>⚔️ Classes</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {Object.entries(CLASS_COLORS).map(([cls, color]) => (
-              <span key={cls} style={{ color: color, fontWeight: 'bold', fontSize: '14px', background: '#1E2A45', padding: '4px 12px', borderRadius: '20px' }}>
+              <span key={cls} style={{ color: color, fontWeight: 'bold', fontSize: '14px', background: 'rgba(30, 42, 69, 0.7)', padding: '4px 12px', borderRadius: '20px' }}>
                 {cls}
               </span>
             ))}
