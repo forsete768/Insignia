@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../supabaseClient'
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024   // 10 MB
-const MAX_VIDEO_SIZE = 50 * 1024 * 1024   // 50 MB
+const MAX_VIDEO_SIZE = 50 * 1024 * 1024   // 50 MB (KVAR!)
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const VIDEO_TYPES = ['video/mp4', 'video/webm']
 
@@ -22,8 +22,9 @@ export default function Forum() {
   const [replyAuthor, setReplyAuthor] = useState('')
   const [replyContent, setReplyContent] = useState('')
 
-  // Media-uppladdning
+  // Media & YouTube
   const [selectedFiles, setSelectedFiles] = useState([])
+  const [youtubeInput, setYoutubeInput] = useState('')
   const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef(null)
 
@@ -56,7 +57,7 @@ export default function Forum() {
     if (data) setReplies(data)
   }
 
-  // 📁 Filval
+  // 📁 Filval (Bilder & Videor upp till 50 MB)
   const handleFileSelect = (e) => {
     const files = Array.from(e.target.files)
     const validFiles = []
@@ -91,18 +92,31 @@ export default function Forum() {
     setSelectedFiles(prev => prev.filter((_, i) => i !== index))
   }
 
+  // 🎬 YouTube-länk-parser
+  const parseYoutubeLinks = (text) => {
+    if (!text) return []
+    const links = text.split('\n').map(l => l.trim()).filter(l => l)
+    // Regex som hittar YouTube ID från vanliga länkar, shorts och youtu.be
+    const ytRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i
+    
+    return links.map(link => {
+      const match = link.match(ytRegex)
+      if (match) {
+        return { url: `https://www.youtube.com/embed/${match[1]}`, type: 'youtube' }
+      }
+      return null
+    }).filter(Boolean)
+  }
+
   // ⬆️ Ladda upp filer till Supabase Storage
   const uploadFiles = async () => {
     if (selectedFiles.length === 0) return []
-
     const urls = []
     for (const file of selectedFiles) {
       const fileExt = file.name.split('.').pop()
       const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`
       const filePath = `forum-media/${fileName}`
-
       const { error } = await supabase.storage.from('forum-media').upload(filePath, file)
-
       if (!error) {
         const { data } = supabase.storage.from('forum-media').getPublicUrl(filePath)
         urls.push({ url: data.publicUrl, type: file.type })
@@ -117,24 +131,23 @@ export default function Forum() {
     setMessage('')
     setUploading(true)
 
-    let mediaUrls = []
-    if (selectedFiles.length > 0) {
-      mediaUrls = await uploadFiles()
-    }
+    const uploadedMedia = selectedFiles.length > 0 ? await uploadFiles() : []
+    const ytMedia = parseYoutubeLinks(youtubeInput)
+    const allMedia = [...uploadedMedia, ...ytMedia]
 
     const { error } = await supabase.from('forum_threads').insert([{
       title,
       author_name: authorName || 'Anonym',
       content,
       category_id: categoryId,
-      media_urls: mediaUrls.length > 0 ? JSON.stringify(mediaUrls) : null
+      media_urls: allMedia.length > 0 ? JSON.stringify(allMedia) : null
     }])
 
     if (error) {
       setMessage('❌ ' + error.message)
     } else {
       setMessage('✅ Tråd publicerad!')
-      setTitle(''); setAuthorName(''); setContent(''); setSelectedFiles([])
+      setTitle(''); setAuthorName(''); setContent(''); setSelectedFiles([]); setYoutubeInput('')
       fetchThreads()
     }
     setUploading(false)
@@ -146,23 +159,22 @@ export default function Forum() {
     setMessage('')
     setUploading(true)
 
-    let mediaUrls = []
-    if (selectedFiles.length > 0) {
-      mediaUrls = await uploadFiles()
-    }
+    const uploadedMedia = selectedFiles.length > 0 ? await uploadFiles() : []
+    const ytMedia = parseYoutubeLinks(youtubeInput)
+    const allMedia = [...uploadedMedia, ...ytMedia]
 
     const { error } = await supabase.from('forum_replies').insert([{
       thread_id: selectedThread.id,
       author_name: replyAuthor || 'Anonym',
       content: replyContent,
-      media_urls: mediaUrls.length > 0 ? JSON.stringify(mediaUrls) : null
+      media_urls: allMedia.length > 0 ? JSON.stringify(allMedia) : null
     }])
 
     if (error) {
       setMessage('❌ ' + error.message)
     } else {
       setMessage('✅ Svar publicerat!')
-      setReplyAuthor(''); setReplyContent(''); setSelectedFiles([])
+      setReplyAuthor(''); setReplyContent(''); setSelectedFiles([]); setYoutubeInput('')
       fetchReplies(selectedThread.id)
     }
     setUploading(false)
@@ -178,12 +190,17 @@ export default function Forum() {
     if (media.length === 0) return null
 
     return (
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '12px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
         {media.map((m, i) => {
-          if (m.type.startsWith('image/')) {
+          if (m.type === 'youtube') {
             return (
-              <img key={i} src={m.url} alt="Uppladdad bild" className="forum-media-img" onClick={() => window.open(m.url, '_blank')} />
+              <div key={i} style={{ borderRadius: '8px', overflow: 'hidden', border: '1px solid #1E2A45', aspectRatio: '16/9', maxWidth: '500px', background: '#000' }}>
+                <iframe width="100%" height="100%" src={m.url} title="YouTube video" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ display: 'block' }}></iframe>
+              </div>
             )
+          }
+          if (m.type.startsWith('image/')) {
+            return <img key={i} src={m.url} alt="Uppladdad bild" className="forum-media-img" onClick={() => window.open(m.url, '_blank')} />
           }
           if (m.type.startsWith('video/')) {
             return <video key={i} src={m.url} controls className="forum-media-video" />
@@ -210,16 +227,28 @@ export default function Forum() {
   }
 
   const UploadArea = () => (
-    <div style={{ marginTop: '8px' }}>
+    <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <button type="button" onClick={() => fileInputRef.current?.click()} className="btn ghost" style={{ padding: '8px 14px', fontSize: '12px' }}>
-          📎 Lägg till bild/video
+          📎 Ladda upp bild/video (Max 50 MB)
         </button>
         <span style={{ fontSize: '12px', color: '#8B96B0' }}>Bilder max 10 MB · Videor max 50 MB</span>
       </div>
       <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" onChange={handleFileSelect} style={{ display: 'none' }} />
+      
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <span style={{ fontSize: '12px', color: '#8B96B0' }}>🎬 Eller klistra in YouTube-länkar (en per rad):</span>
+        <textarea 
+          placeholder="https://youtube.com/watch?v=...&#10;https://youtu.be/..." 
+          value={youtubeInput} 
+          onChange={(e) => setYoutubeInput(e.target.value)} 
+          rows="2" 
+          style={{ ...inputStyle, resize: 'vertical', fontSize: '13px' }} 
+        />
+      </div>
+
       {selectedFiles.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
           {selectedFiles.map((file, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(10, 14, 26, 0.7)', padding: '6px 10px', borderRadius: '6px', border: '1px solid #1E2A45', fontSize: '13px' }}>
               <span>{file.type.startsWith('video/') ? '🎬' : '🖼️'} {file.name}</span>
