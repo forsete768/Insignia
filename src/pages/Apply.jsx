@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom' // <-- Ny import för att fixa länken!
+import { Link } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { CLASSES, SPECS, ROLES } from '../lib/wow'
 
@@ -8,9 +8,13 @@ export default function Apply() {
   const [charClass, setCharClass] = useState('Warrior')
   const [charSpec, setCharSpec] = useState('Arms')
   const [charRole, setCharRole] = useState('DPS')
-  const [experience, setExperience] = useState('')
-  const [availability, setAvailability] = useState('')
+  
+  const [age, setAge] = useState('')
+  const [hasDiscord, setHasDiscord] = useState('Yes')
+  const [previousProgression, setPreviousProgression] = useState('')
+  const [lootExperience, setLootExperience] = useState('')
   const [whyUs, setWhyUs] = useState('')
+  
   const [message, setMessage] = useState('')
 
   const handleClassChange = (e) => {
@@ -28,8 +32,10 @@ export default function Apply() {
       wow_class: charClass,
       wow_spec: charSpec,
       role: charRole,
-      experience: experience,
-      availability: availability,
+      age: age,
+      has_discord: hasDiscord,
+      previous_progression: previousProgression,
+      loot_experience: lootExperience,
       why_us: whyUs,
       status: 'pending'
     }])
@@ -38,8 +44,18 @@ export default function Apply() {
       setMessage('❌ Error: ' + error.message)
     } else {
       setMessage('✅ Application sent! An officer will review it shortly.')
-      setCharName(''); setExperience(''); setAvailability(''); setWhyUs('')
+      setCharName(''); setAge(''); setPreviousProgression(''); setLootExperience(''); setWhyUs('')
     }
+  }
+
+  const inputStyle = {
+    padding: '10px',
+    background: 'rgba(10, 14, 26, 0.88)',
+    border: '1px solid #1E2A45',
+    color: 'white',
+    borderRadius: '6px',
+    fontFamily: 'Lora, serif',
+    width: '100%'
   }
 
   return (
@@ -65,38 +81,60 @@ export default function Apply() {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <input type="text" placeholder="Character Name" value={charName} onChange={(e) => setCharName(e.target.value)} required
-              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }} />
+            <input type="text" placeholder="Character Name" value={charName} onChange={(e) => setCharName(e.target.value)} required style={inputStyle} />
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-              <select value={charClass} onChange={handleClassChange}
-                style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }}>
+              <select value={charClass} onChange={handleClassChange} style={inputStyle}>
                 {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
-              <select value={charSpec} onChange={(e) => setCharSpec(e.target.value)}
-                style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }}>
+              <select value={charSpec} onChange={(e) => setCharSpec(e.target.value)} style={inputStyle}>
                 {SPECS[charClass].map(s => <option key={s} value={s}>{s}</option>)}
               </select>
-              <select value={charRole} onChange={(e) => setCharRole(e.target.value)}
-                style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }}>
+              <select value={charRole} onChange={(e) => setCharRole(e.target.value)} style={inputStyle}>
                 {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>
 
-            <textarea placeholder="Raid Experience" value={experience} onChange={(e) => setExperience(e.target.value)} rows="3" required
-              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px', fontFamily: 'inherit', resize: 'vertical' }} />
-            
-            <input type="text" placeholder="Raid Availability (e.g. Tue/Thu evenings)" value={availability} onChange={(e) => setAvailability(e.target.value)} required
-              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px' }} />
+            {/* NYA FRÅGOR */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '8px' }}>
+              <input type="text" placeholder="Age" value={age} onChange={(e) => setAge(e.target.value)} required style={inputStyle} />
+              <select value={hasDiscord} onChange={(e) => setHasDiscord(e.target.value)} style={inputStyle}>
+                <option value="Yes">Discord & Mic: Yes</option>
+                <option value="No">Discord & Mic: No</option>
+              </select>
+            </div>
 
-            <textarea placeholder="Why do you want to join Insignia?" value={whyUs} onChange={(e) => setWhyUs(e.target.value)} rows="3" required
-              style={{ padding: '10px', background: '#0A0E1A', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px', fontFamily: 'inherit', resize: 'vertical' }} />
+            <textarea 
+              placeholder="Previous Raid Progression (e.g. 9/9 Barrow Deeps, Previous Guild Name)" 
+              value={previousProgression} 
+              onChange={(e) => setPreviousProgression(e.target.value)} 
+              rows="2" 
+              required
+              style={{ ...inputStyle, resize: 'vertical' }} 
+            />
+            
+            <textarea 
+              placeholder="Experience with Loot Systems (DKP, EPGP, Loot Council, etc.)" 
+              value={lootExperience} 
+              onChange={(e) => setLootExperience(e.target.value)} 
+              rows="2" 
+              required
+              style={{ ...inputStyle, resize: 'vertical' }} 
+            />
+
+            <textarea 
+              placeholder="Why do you want to join Insignia?" 
+              value={whyUs} 
+              onChange={(e) => setWhyUs(e.target.value)} 
+              rows="3" 
+              required
+              style={{ ...inputStyle, resize: 'vertical' }} 
+            />
           </div>
 
           <button type="submit" className="btn" style={{ marginTop: '8px' }}>Submit Application</button>
         </form>
 
-        {/* FIXAD LÄNK: <Link> istället för <a> */}
         <p style={{ textAlign: 'center', marginTop: '24px', fontSize: '14px', color: '#8B96B0' }}>
           Already in the guild? <Link to="/join" style={{ color: '#3ECF8E', fontWeight: 'bold' }}>Join directly here →</Link>
         </p>

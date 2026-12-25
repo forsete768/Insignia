@@ -33,21 +33,14 @@ export default function Admin() {
   const [memRole, setMemRole] = useState('DPS')
   const [memEmail, setMemEmail] = useState('')
 
-  useEffect(() => {
-    checkAccess()
-  }, [])
-
-  useEffect(() => {
-    if (isOfficer) fetchRaidProgress()
-  }, [selectedAdminRaid, isOfficer])
+  useEffect(() => { checkAccess() }, [])
+  useEffect(() => { if (isOfficer) fetchRaidProgress() }, [selectedAdminRaid, isOfficer])
 
   const checkAccess = async () => {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
-
     setUser(user)
     const { data } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-
     if (data && (data.role === 'officer' || data.role === 'leader')) {
       setIsOfficer(true)
       fetchApplications()
@@ -57,162 +50,73 @@ export default function Admin() {
   }
 
   const fetchApplications = async () => {
-    const { data, error } = await supabase
-      .from('applications')
-      .select('*')
-      .order('created_at', { ascending: false })
-    if (error) {
-      console.error('Error fetching applications:', error)
-      setMessage('❌ Error loading applications: ' + error.message)
-    } else {
-      setApplications(data || [])
-    }
+    const { data, error } = await supabase.from('applications').select('*').order('created_at', { ascending: false })
+    if (error) setMessage('❌ Error loading applications: ' + error.message)
+    else setApplications(data || [])
   }
 
   const fetchProfiles = async () => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('id, email, role')
-      .order('created_at', { ascending: false })
+    const { data } = await supabase.from('profiles').select('id, email, role').order('created_at', { ascending: false })
     if (data) setProfiles(data)
   }
 
   const fetchRaidProgress = async () => {
-    const { data } = await supabase
-      .from('raid_progress')
-      .select('*')
-      .eq('raid_name', selectedAdminRaid)
-      .order('boss_order')
+    const { data } = await supabase.from('raid_progress').select('*').eq('raid_name', selectedAdminRaid).order('boss_order')
     if (data) setRaidProgress(data)
   }
 
   const toggleBossKill = async (id, currentStatus) => {
-    const { error } = await supabase
-      .from('raid_progress')
-      .update({ is_killed: !currentStatus })
-      .eq('id', id)
-    if (!error) {
-      fetchRaidProgress()
-    } else {
-      setMessage('❌ Error: ' + error.message)
-    }
+    const { error } = await supabase.from('raid_progress').update({ is_killed: !currentStatus }).eq('id', id)
+    if (!error) fetchRaidProgress()
+    else setMessage('❌ Error: ' + error.message)
   }
 
   const handleApplicationDecision = async (id, decision) => {
-    const { error } = await supabase
-      .from('applications')
-      .update({ status: decision })
-      .eq('id', id)
-    if (!error) {
-      setMessage(`✅ Application ${decision}!`)
-      fetchApplications()
-    } else {
-      setMessage('❌ Error: ' + error.message)
-    }
+    const { error } = await supabase.from('applications').update({ status: decision }).eq('id', id)
+    if (!error) { setMessage(`✅ Application ${decision}!`); fetchApplications() }
+    else setMessage('❌ Error: ' + error.message)
   }
 
   const handleMakeOfficer = async (id, currentRole) => {
     const newRole = currentRole === 'officer' ? 'member' : 'officer'
-    const { error } = await supabase
-      .from('profiles')
-      .update({ role: newRole })
-      .eq('id', id)
-    if (!error) {
-      setMessage(`✅ Role updated to ${newRole}!`)
-      fetchProfiles()
-    } else {
-      setMessage('❌ Error: ' + error.message)
-    }
+    const { error } = await supabase.from('profiles').update({ role: newRole }).eq('id', id)
+    if (!error) { setMessage(`✅ Role updated to ${newRole}!`); fetchProfiles() }
+    else setMessage('❌ Error: ' + error.message)
   }
 
   const handleAddLoot = async (e) => {
     e.preventDefault()
-    const { error } = await supabase.from('loot').insert([{
-      item_name: lootItem,
-      character_name: lootChar,
-      character_class: lootClass,
-      raid_name: lootRaid
-    }])
-    if (!error) {
-      setMessage('✅ Loot added!')
-      setLootItem(''); setLootChar(''); setLootRaid('')
-    } else {
-      setMessage('❌ Error: ' + error.message)
-    }
+    const { error } = await supabase.from('loot').insert([{ item_name: lootItem, character_name: lootChar, character_class: lootClass, raid_name: lootRaid }])
+    if (!error) { setMessage('✅ Loot added!'); setLootItem(''); setLootChar(''); setLootRaid('') }
+    else setMessage('❌ Error: ' + error.message)
   }
 
   const handlePostNews = async (e) => {
     e.preventDefault()
-    const { error } = await supabase.from('news').insert([{
-      title: newsTitle,
-      content: newsContent
-    }])
-    if (!error) {
-      setMessage('✅ News posted!')
-      setNewsTitle(''); setNewsContent('')
-    } else {
-      setMessage('❌ Error: ' + error.message)
-    }
+    const { error } = await supabase.from('news').insert([{ title: newsTitle, content: newsContent }])
+    if (!error) { setMessage('✅ News posted!'); setNewsTitle(''); setNewsContent('') }
+    else setMessage('❌ Error: ' + error.message)
   }
 
   const handlePostGuide = async (e) => {
     e.preventDefault()
-    const { error } = await supabase.from('guides').insert([{
-      title: guideTitle,
-      wow_class: guideClass,
-      content: guideContent
-    }])
-    if (!error) {
-      setMessage('✅ Guide posted!')
-      setGuideTitle(''); setGuideContent('')
-    } else {
-      setMessage('❌ Error: ' + error.message)
-    }
+    const { error } = await supabase.from('guides').insert([{ title: guideTitle, wow_class: guideClass, content: guideContent }])
+    if (!error) { setMessage('✅ Guide posted!'); setGuideTitle(''); setGuideContent('') }
+    else setMessage('❌ Error: ' + error.message)
   }
 
   const handleAddExistingMember = async (e) => {
     e.preventDefault()
-    const { error } = await supabase.from('applications').insert([{
-      character_name: memChar,
-      wow_class: memClass,
-      wow_spec: memSpec,
-      role: memRole,
-      experience: 'Existing guild member',
-      availability: 'Active',
-      why_us: 'Added by officer',
-      status: 'approved'
-    }])
-    if (!error) {
-      setMessage(`✅ ${memChar} added to Roster!`)
-      setMemChar(''); setMemEmail('')
-      fetchApplications()
-    } else {
-      setMessage('❌ Error: ' + error.message)
-    }
+    const { error } = await supabase.from('applications').insert([{ character_name: memChar, wow_class: memClass, wow_spec: memSpec, role: memRole, experience: 'Existing guild member', availability: 'Active', why_us: 'Added by officer', status: 'approved' }])
+    if (!error) { setMessage(`✅ ${memChar} added to Roster!`); setMemChar(''); setMemEmail(''); fetchApplications() }
+    else setMessage('❌ Error: ' + error.message)
   }
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    navigate('/login')
-  }
+  const handleLogout = async () => { await supabase.auth.signOut(); navigate('/login') }
 
-  if (!isOfficer) {
-    return (
-      <div className="card" style={{ textAlign: 'center', padding: '40px' }}>
-        <h1>🚫 Access Denied</h1>
-        <p className="sub">You must be an Officer or Leader to view this page.</p>
-      </div>
-    )
-  }
+  if (!isOfficer) return (<div className="card" style={{ textAlign: 'center', padding: '40px' }}><h1>🚫 Access Denied</h1><p className="sub">You must be an Officer or Leader to view this page.</p></div>)
 
-  const inputStyle = {
-    padding: '10px',
-    background: 'rgba(10, 14, 26, 0.88)',
-    border: '1px solid #1E2A45',
-    color: 'white',
-    borderRadius: '6px',
-    fontFamily: 'Lora, serif'
-  }
+  const inputStyle = { padding: '10px', background: 'rgba(10, 14, 26, 0.88)', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px', fontFamily: 'Lora, serif' }
 
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto' }}>
@@ -221,37 +125,14 @@ export default function Admin() {
         <button onClick={handleLogout} className="btn" style={{ background: '#FF6B6B' }}>Logout</button>
       </div>
 
-      {message && (
-        <p style={{
-          color: '#3ECF8E',
-          marginBottom: '16px',
-          fontWeight: 'bold',
-          textShadow: '0 2px 6px rgba(0,0,0,0.9)'
-        }}>
-          {message}
-        </p>
-      )}
+      {message && <p style={{ color: '#3ECF8E', marginBottom: '16px', fontWeight: 'bold', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>{message}</p>}
 
       {/* === DEL 1: NYHETER === */}
       <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #4C8DFF', paddingLeft: '20px' }}>
         <h2 style={{ marginBottom: '16px', color: '#4C8DFF' }}>📢 Post News / Announcement</h2>
         <form onSubmit={handlePostNews} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <input
-            type="text"
-            placeholder="News title"
-            value={newsTitle}
-            onChange={(e) => setNewsTitle(e.target.value)}
-            required
-            style={inputStyle}
-          />
-          <textarea
-            placeholder="Write your announcement here..."
-            value={newsContent}
-            onChange={(e) => setNewsContent(e.target.value)}
-            required
-            rows="4"
-            style={{ ...inputStyle, fontFamily: 'Lora, serif', resize: 'vertical' }}
-          />
+          <input type="text" placeholder="News title" value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} required style={inputStyle} />
+          <textarea placeholder="Write your announcement here..." value={newsContent} onChange={(e) => setNewsContent(e.target.value)} required rows="4" style={{ ...inputStyle, fontFamily: 'Lora, serif', resize: 'vertical' }} />
           <button type="submit" className="btn">Post News</button>
         </form>
       </div>
@@ -261,30 +142,10 @@ export default function Admin() {
         <h2 style={{ marginBottom: '16px', color: '#9C27B0' }}>📖 Post Class Guide / Macro</h2>
         <form onSubmit={handlePostGuide} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
-            <input
-              type="text"
-              placeholder="Guide Title"
-              value={guideTitle}
-              onChange={(e) => setGuideTitle(e.target.value)}
-              required
-              style={inputStyle}
-            />
-            <select
-              value={guideClass}
-              onChange={(e) => setGuideClass(e.target.value)}
-              style={inputStyle}
-            >
-              {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <input type="text" placeholder="Guide Title" value={guideTitle} onChange={(e) => setGuideTitle(e.target.value)} required style={inputStyle} />
+            <select value={guideClass} onChange={(e) => setGuideClass(e.target.value)} style={inputStyle}>{CLASSES.map(c => <option key={c} value={c}>{c}</option>)}</select>
           </div>
-          <textarea
-            placeholder="Write your guide, macro, or tips here..."
-            value={guideContent}
-            onChange={(e) => setGuideContent(e.target.value)}
-            required
-            rows="4"
-            style={{ ...inputStyle, fontFamily: 'Lora, serif', resize: 'vertical' }}
-          />
+          <textarea placeholder="Write your guide, macro, or tips here..." value={guideContent} onChange={(e) => setGuideContent(e.target.value)} required rows="4" style={{ ...inputStyle, fontFamily: 'Lora, serif', resize: 'vertical' }} />
           <button type="submit" className="btn" style={{ background: '#9C27B0' }}>Post Guide</button>
         </form>
       </div>
@@ -293,58 +154,15 @@ export default function Admin() {
       <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #FFD700', paddingLeft: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
           <h2 style={{ color: '#FFD700', margin: 0 }}>🏆 Raid Progress</h2>
-          <select
-            value={selectedAdminRaid}
-            onChange={(e) => setSelectedAdminRaid(e.target.value)}
-            style={{ ...inputStyle, padding: '8px 12px' }}
-          >
-            {ADMIN_RAIDS.map(r => <option key={r} value={r}>{r}</option>)}
-          </select>
+          <select value={selectedAdminRaid} onChange={(e) => setSelectedAdminRaid(e.target.value)} style={{ ...inputStyle, padding: '8px 12px' }}>{ADMIN_RAIDS.map(r => <option key={r} value={r}>{r}</option>)}</select>
         </div>
-        <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>
-          Klicka på knapparna för att markera vilka bosses ni har dödat.
-        </p>
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          background: 'rgba(10, 14, 26, 0.7)',
-          padding: '16px',
-          borderRadius: '8px',
-          border: '1px solid #1E2A45'
-        }}>
-          {raidProgress.length === 0 ? (
-            <p className="sub">Inga bosses hittade för {selectedAdminRaid}. Kör SQL-scriptet i Supabase!</p>
-          ) : (
+        <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>Klicka på knapparna för att markera vilka bosses ni har dödat.</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(10, 14, 26, 0.7)', padding: '16px', borderRadius: '8px', border: '1px solid #1E2A45' }}>
+          {raidProgress.length === 0 ? (<p className="sub">Inga bosses hittade för {selectedAdminRaid}. Kör SQL-scriptet i Supabase!</p>) : (
             raidProgress.map(boss => (
-              <div key={boss.id} style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '12px',
-                background: boss.is_killed ? 'rgba(62, 207, 142, 0.1)' : 'rgba(255, 107, 107, 0.05)',
-                borderRadius: '6px',
-                border: `1px solid ${boss.is_killed ? '#3ECF8E' : '#1E2A45'}`
-              }}>
-                <span style={{
-                  color: boss.is_killed ? '#3ECF8E' : '#8B96B0',
-                  fontWeight: 'bold',
-                  fontFamily: 'Cinzel, serif',
-                  letterSpacing: '1px'
-                }}>
-                  {boss.boss_name}
-                </span>
-                <button
-                  onClick={() => toggleBossKill(boss.id, boss.is_killed)}
-                  className="btn"
-                  style={{
-                    background: boss.is_killed ? '#FF6B6B' : '#3ECF8E',
-                    padding: '6px 14px',
-                    fontSize: '11px'
-                  }}
-                >
-                  {boss.is_killed ? 'Mark as Alive' : 'Mark as Killed'}
-                </button>
+              <div key={boss.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: boss.is_killed ? 'rgba(62, 207, 142, 0.1)' : 'rgba(255, 107, 107, 0.05)', borderRadius: '6px', border: `1px solid ${boss.is_killed ? '#3ECF8E' : '#1E2A45'}` }}>
+                <span style={{ color: boss.is_killed ? '#3ECF8E' : '#8B96B0', fontWeight: 'bold', fontFamily: 'Cinzel, serif', letterSpacing: '1px' }}>{boss.boss_name}</span>
+                <button onClick={() => toggleBossKill(boss.id, boss.is_killed)} className="btn" style={{ background: boss.is_killed ? '#FF6B6B' : '#3ECF8E', padding: '6px 14px', fontSize: '11px' }}>{boss.is_killed ? 'Mark as Alive' : 'Mark as Killed'}</button>
               </div>
             ))
           )}
@@ -354,101 +172,48 @@ export default function Admin() {
       {/* === DEL 4: ADD EXISTING MEMBER === */}
       <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #3ECF8E', paddingLeft: '20px' }}>
         <h2 style={{ marginBottom: '8px', color: '#3ECF8E' }}>👥 Add Existing Guild Member</h2>
-        <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>
-          Use this for players who are already in the guild.
-        </p>
+        <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>Use this for players who are already in the guild.</p>
         <form onSubmit={handleAddExistingMember} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <input
-              type="text"
-              placeholder="Character name"
-              value={memChar}
-              onChange={(e) => setMemChar(e.target.value)}
-              required
-              style={inputStyle}
-            />
-            <input
-              type="email"
-              placeholder="Email (optional)"
-              value={memEmail}
-              onChange={(e) => setMemEmail(e.target.value)}
-              style={inputStyle}
-            />
+            <input type="text" placeholder="Character name" value={memChar} onChange={(e) => setMemChar(e.target.value)} required style={inputStyle} />
+            <input type="email" placeholder="Email (optional)" value={memEmail} onChange={(e) => setMemEmail(e.target.value)} style={inputStyle} />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-            <select
-              value={memClass}
-              onChange={(e) => { setMemClass(e.target.value); setMemSpec(SPECS[e.target.value][0]); }}
-              style={inputStyle}
-            >
-              {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <select
-              value={memSpec}
-              onChange={(e) => setMemSpec(e.target.value)}
-              style={inputStyle}
-            >
-              {SPECS[memClass].map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select
-              value={memRole}
-              onChange={(e) => setMemRole(e.target.value)}
-              style={inputStyle}
-            >
-              {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
-            </select>
+            <select value={memClass} onChange={(e) => { setMemClass(e.target.value); setMemSpec(SPECS[e.target.value][0]); }} style={inputStyle}>{CLASSES.map(c => <option key={c} value={c}>{c}</option>)}</select>
+            <select value={memSpec} onChange={(e) => setMemSpec(e.target.value)} style={inputStyle}>{SPECS[memClass].map(s => <option key={s} value={s}>{s}</option>)}</select>
+            <select value={memRole} onChange={(e) => setMemRole(e.target.value)} style={inputStyle}>{ROLES.map(r => <option key={r} value={r}>{r}</option>)}</select>
           </div>
           <button type="submit" className="btn" style={{ background: '#3ECF8E' }}>Add to Roster</button>
         </form>
       </div>
 
-      {/* === DEL 5: ANSÖKNINGAR === */}
+      {/* === DEL 5: ANSÖKNINGAR (UPPDATERAD MED NYA FRÅGOR) === */}
       <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #4C8DFF', paddingLeft: '20px' }}>
-        <h2 style={{ marginBottom: '16px' }}>
-          📝 Applications ({applications.length} total, {applications.filter(a => a.status === 'pending').length} pending)
-        </h2>
-        {applications.length === 0 ? (
-          <p className="sub">No applications yet.</p>
-        ) : (
+        <h2 style={{ marginBottom: '16px' }}>📝 Applications ({applications.length} total, {applications.filter(a => a.status === 'pending').length} pending)</h2>
+        {applications.length === 0 ? (<p className="sub">No applications yet.</p>) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {applications.map(app => (
-              <div key={app.id} style={{
-                padding: '16px',
-                background: 'rgba(10, 14, 26, 0.7)',
-                borderRadius: '8px',
-                border: '1px solid #1E2A45'
-              }}>
+              <div key={app.id} style={{ padding: '16px', background: 'rgba(10, 14, 26, 0.7)', borderRadius: '8px', border: '1px solid #1E2A45' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                   <strong style={{ color: '#FFF', fontFamily: 'Cinzel, serif' }}>{app.character_name}</strong>
-                  <span style={{
-                    color: app.status === 'approved' ? '#3ECF8E' : app.status === 'rejected' ? '#FF6B6B' : '#4C8DFF',
-                    fontWeight: 'bold',
-                    textTransform: 'capitalize'
-                  }}>
-                    {app.status}
-                  </span>
+                  <span style={{ color: app.status === 'approved' ? '#3ECF8E' : app.status === 'rejected' ? '#FF6B6B' : '#4C8DFF', fontWeight: 'bold', textTransform: 'capitalize' }}>{app.status}</span>
                 </div>
-                <p style={{ fontSize: '14px', color: '#8B96B0', marginBottom: '8px' }}>
-                  {app.wow_class} {app.wow_spec} ({app.role})
-                </p>
-                <p style={{ fontSize: '14px', marginBottom: '8px' }}><em>Experience:</em> {app.experience}</p>
-                <p style={{ fontSize: '14px', marginBottom: '12px' }}><em>Why us:</em> {app.why_us}</p>
+                <p style={{ fontSize: '14px', color: '#8B96B0', marginBottom: '8px' }}>{app.wow_class} {app.wow_spec} ({app.role})</p>
+                
+                {/* NYA FRÅGOR VISAS HÄR */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px', fontSize: '14px' }}>
+                  <div><strong style={{color: '#FFD700'}}>Age:</strong> <span style={{color: '#E6EAF2'}}>{app.age || 'N/A'}</span></div>
+                  <div><strong style={{color: '#FFD700'}}>Discord & Mic:</strong> <span style={{color: app.has_discord === 'Yes' ? '#3ECF8E' : '#FF6B6B'}}>{app.has_discord || 'N/A'}</span></div>
+                </div>
+
+                <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Previous Progression:</strong> <span style={{color: '#E6EAF2'}}>{app.previous_progression || 'N/A'}</span></p>
+                <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Loot System Exp:</strong> <span style={{color: '#E6EAF2'}}>{app.loot_experience || 'N/A'}</span></p>
+                <p style={{ fontSize: '14px', marginBottom: '12px' }}><strong style={{color: '#FFD700'}}>Why us:</strong> <span style={{color: '#E6EAF2'}}>{app.why_us}</span></p>
+                
                 {app.status === 'pending' && (
                   <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      onClick={() => handleApplicationDecision(app.id, 'approved')}
-                      className="btn"
-                      style={{ background: '#3ECF8E', padding: '8px 16px', fontSize: '12px' }}
-                    >
-                      Approve
-                    </button>
-                    <button
-                      onClick={() => handleApplicationDecision(app.id, 'rejected')}
-                      className="btn"
-                      style={{ background: '#FF6B6B', padding: '8px 16px', fontSize: '12px' }}
-                    >
-                      Reject
-                    </button>
+                    <button onClick={() => handleApplicationDecision(app.id, 'approved')} className="btn" style={{ background: '#3ECF8E', padding: '8px 16px', fontSize: '12px' }}>Approve</button>
+                    <button onClick={() => handleApplicationDecision(app.id, 'rejected')} className="btn" style={{ background: '#FF6B6B', padding: '8px 16px', fontSize: '12px' }}>Reject</button>
                   </div>
                 )}
               </div>
@@ -462,39 +227,12 @@ export default function Admin() {
         <h2 style={{ marginBottom: '16px', color: '#FFA500' }}>💰 Add Loot Drop</h2>
         <form onSubmit={handleAddLoot} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <input
-              type="text"
-              placeholder="Item name"
-              value={lootItem}
-              onChange={(e) => setLootItem(e.target.value)}
-              required
-              style={inputStyle}
-            />
-            <input
-              type="text"
-              placeholder="Character name"
-              value={lootChar}
-              onChange={(e) => setLootChar(e.target.value)}
-              required
-              style={inputStyle}
-            />
+            <input type="text" placeholder="Item name" value={lootItem} onChange={(e) => setLootItem(e.target.value)} required style={inputStyle} />
+            <input type="text" placeholder="Character name" value={lootChar} onChange={(e) => setLootChar(e.target.value)} required style={inputStyle} />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <select
-              value={lootClass}
-              onChange={(e) => setLootClass(e.target.value)}
-              style={inputStyle}
-            >
-              {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <input
-              type="text"
-              placeholder="Raid name"
-              value={lootRaid}
-              onChange={(e) => setLootRaid(e.target.value)}
-              required
-              style={inputStyle}
-            />
+            <select value={lootClass} onChange={(e) => setLootClass(e.target.value)} style={inputStyle}>{CLASSES.map(c => <option key={c} value={c}>{c}</option>)}</select>
+            <input type="text" placeholder="Raid name" value={lootRaid} onChange={(e) => setLootRaid(e.target.value)} required style={inputStyle} />
           </div>
           <button type="submit" className="btn" style={{ background: '#FFA500' }}>Add Loot</button>
         </form>
@@ -503,37 +241,14 @@ export default function Admin() {
       {/* === DEL 7: REGISTRERADE KONTON === */}
       <div className="card" style={{ borderLeft: '3px solid #8B96B0', paddingLeft: '20px' }}>
         <h2 style={{ marginBottom: '16px' }}>🔑 Registered Accounts (Login)</h2>
-        {profiles.length === 0 ? (
-          <p className="sub">No accounts yet.</p>
-        ) : (
+        {profiles.length === 0 ? (<p className="sub">No accounts yet.</p>) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {profiles.map(profile => (
-              <div key={profile.id} style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '12px',
-                background: 'rgba(10, 14, 26, 0.7)',
-                borderRadius: '8px',
-                border: '1px solid #1E2A45'
-              }}>
+              <div key={profile.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: 'rgba(10, 14, 26, 0.7)', borderRadius: '8px', border: '1px solid #1E2A45' }}>
                 <span style={{ color: '#E6EAF2' }}>{profile.email}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{
-                    color: profile.role === 'officer' ? '#4C8DFF' : '#8B96B0',
-                    fontWeight: 'bold',
-                    textTransform: 'capitalize',
-                    fontSize: '14px'
-                  }}>
-                    {profile.role}
-                  </span>
-                  <button
-                    onClick={() => handleMakeOfficer(profile.id, profile.role)}
-                    className="btn ghost"
-                    style={{ padding: '6px 12px', fontSize: '11px' }}
-                  >
-                    {profile.role === 'officer' ? 'Remove Officer' : 'Make Officer'}
-                  </button>
+                  <span style={{ color: profile.role === 'officer' ? '#4C8DFF' : '#8B96B0', fontWeight: 'bold', textTransform: 'capitalize', fontSize: '14px' }}>{profile.role}</span>
+                  <button onClick={() => handleMakeOfficer(profile.id, profile.role)} className="btn ghost" style={{ padding: '6px 12px', fontSize: '11px' }}>{profile.role === 'officer' ? 'Remove Officer' : 'Make Officer'}</button>
                 </div>
               </div>
             ))}
