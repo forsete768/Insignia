@@ -15,6 +15,12 @@ export default function Admin() {
   const [selectedAdminRaid, setSelectedAdminRaid] = useState('Barrow Deeps')
   const [message, setMessage] = useState('')
 
+  // Raid Management States
+  const [raids, setRaids] = useState([])
+  const [showCreateRaid, setShowCreateRaid] = useState(false)
+  const [editingRaid, setEditingRaid] = useState(null)
+  const [raidForm, setRaidForm] = useState({ name: '', raid_date: '', size: '10', status: 'open' })
+
   const [lootItem, setLootItem] = useState('')
   const [lootChar, setLootChar] = useState('')
   const [lootClass, setLootClass] = useState('Warrior')
@@ -46,6 +52,7 @@ export default function Admin() {
       fetchApplications()
       fetchProfiles()
       fetchRaidProgress()
+      fetchRaids() // 🆕 Hämta raids vid inloggning
     }
   }
 
@@ -63,6 +70,60 @@ export default function Admin() {
   const fetchRaidProgress = async () => {
     const { data } = await supabase.from('raid_progress').select('*').eq('raid_name', selectedAdminRaid).order('boss_order')
     if (data) setRaidProgress(data)
+  }
+
+  // 🆕 Raid Management Functions
+  const fetchRaids = async () => {
+    const { data } = await supabase.from('raids').select('*').order('raid_date', { ascending: true })
+    if (data) setRaids(data)
+  }
+
+  const handleCreateRaid = async (e) => {
+    e.preventDefault()
+    const { error } = await supabase.from('raids').insert([{
+      name: raidForm.name,
+      raid_date: raidForm.raid_date,
+      size: parseInt(raidForm.size),
+      status: raidForm.status
+    }])
+    if (!error) {
+      setMessage('✅ Raid created!')
+      setShowCreateRaid(false)
+      setRaidForm({ name: '', raid_date: '', size: '10', status: 'open' })
+      fetchRaids()
+    } else {
+      setMessage('❌ Error: ' + error.message)
+    }
+  }
+
+  const handleUpdateRaid = async (e) => {
+    e.preventDefault()
+    const { error } = await supabase.from('raids').update({
+      name: editingRaid.name,
+      raid_date: editingRaid.raid_date,
+      size: parseInt(editingRaid.size),
+      status: editingRaid.status
+    }).eq('id', editingRaid.id)
+    
+    if (!error) {
+      setMessage('✅ Raid updated!')
+      setEditingRaid(null)
+      fetchRaids()
+    } else {
+      setMessage('❌ Error: ' + error.message)
+    }
+  }
+
+  const handleDeleteRaid = async (id) => {
+    if (window.confirm('Are you sure you want to delete this raid?')) {
+      const { error } = await supabase.from('raids').delete().eq('id', id)
+      if (!error) {
+        setMessage('✅ Raid deleted!')
+        fetchRaids()
+      } else {
+        setMessage('❌ Error: ' + error.message)
+      }
+    }
   }
 
   const toggleBossKill = async (id, currentStatus) => {
@@ -118,6 +179,13 @@ export default function Admin() {
 
   const inputStyle = { padding: '10px', background: 'rgba(10, 14, 26, 0.88)', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px', fontFamily: 'Lora, serif' }
 
+  const formatDateForInput = (dateString) => {
+    if (!dateString) return ''
+    const d = new Date(dateString)
+    const pad = (n) => n.toString().padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
+
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
@@ -128,7 +196,7 @@ export default function Admin() {
       {message && <p style={{ color: '#3ECF8E', marginBottom: '16px', fontWeight: 'bold', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>{message}</p>}
 
       {/* === DEL 1: NYHETER === */}
-      <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #4C8DFF', paddingLeft: '20px' }}>
+      <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '16px', color: '#4C8DFF' }}>📢 Post News / Announcement</h2>
         <form onSubmit={handlePostNews} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <input type="text" placeholder="News title" value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} required style={inputStyle} />
@@ -138,7 +206,7 @@ export default function Admin() {
       </div>
 
       {/* === DEL 2: GUIDES === */}
-      <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #9C27B0', paddingLeft: '20px' }}>
+      <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '16px', color: '#9C27B0' }}>📖 Post Class Guide / Macro</h2>
         <form onSubmit={handlePostGuide} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
@@ -151,7 +219,7 @@ export default function Admin() {
       </div>
 
       {/* === DEL 3: RAID PROGRESS === */}
-      <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #FFD700', paddingLeft: '20px' }}>
+      <div className="card" style={{ marginBottom: '32px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
           <h2 style={{ color: '#FFD700', margin: 0 }}>🏆 Raid Progress</h2>
           <select value={selectedAdminRaid} onChange={(e) => setSelectedAdminRaid(e.target.value)} style={{ ...inputStyle, padding: '8px 12px' }}>{ADMIN_RAIDS.map(r => <option key={r} value={r}>{r}</option>)}</select>
@@ -169,8 +237,83 @@ export default function Admin() {
         </div>
       </div>
 
-      {/* === DEL 4: ADD EXISTING MEMBER === */}
-      <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #3ECF8E', paddingLeft: '20px' }}>
+      {/* === 🆕 DEL 4: MANAGE RAIDS === */}
+      <div className="card" style={{ marginBottom: '32px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <h2 style={{ color: '#FF6B6B', margin: 0 }}>⚔️ Manage Raids</h2>
+          {!showCreateRaid && !editingRaid && (
+            <button onClick={() => setShowCreateRaid(true)} className="btn" style={{ background: '#3ECF8E', padding: '8px 16px', fontSize: '12px' }}>➕ Create New Raid</button>
+          )}
+        </div>
+
+        {/* Create Form */}
+        {showCreateRaid && (
+          <form onSubmit={handleCreateRaid} style={{ background: 'rgba(10, 14, 26, 0.7)', padding: '16px', borderRadius: '8px', border: '1px solid #3ECF8E', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <h3 style={{ color: '#3ECF8E', fontSize: '16px', margin: 0 }}>New Raid</h3>
+            <input type="text" placeholder="Raid Name (e.g. Onyxia's Lair)" value={raidForm.name} onChange={(e) => setRaidForm({...raidForm, name: e.target.value})} required style={inputStyle} />
+            <input type="datetime-local" value={raidForm.raid_date} onChange={(e) => setRaidForm({...raidForm, raid_date: e.target.value})} required style={inputStyle} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <input type="number" placeholder="Size (e.g. 10, 25)" value={raidForm.size} onChange={(e) => setRaidForm({...raidForm, size: e.target.value})} required style={inputStyle} />
+              <select value={raidForm.status} onChange={(e) => setRaidForm({...raidForm, status: e.target.value})} style={inputStyle}>
+                <option value="open">Open</option>
+                <option value="closed">Closed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button type="submit" className="btn" style={{ background: '#3ECF8E', flex: 1 }}>Save Raid</button>
+              <button type="button" onClick={() => setShowCreateRaid(false)} className="btn ghost" style={{ flex: 1 }}>Cancel</button>
+            </div>
+          </form>
+        )}
+
+        {/* Edit Form */}
+        {editingRaid && (
+          <form onSubmit={handleUpdateRaid} style={{ background: 'rgba(10, 14, 26, 0.7)', padding: '16px', borderRadius: '8px', border: '1px solid #FFD700', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <h3 style={{ color: '#FFD700', fontSize: '16px', margin: 0 }}>Edit Raid</h3>
+            <input type="text" value={editingRaid.name} onChange={(e) => setEditingRaid({...editingRaid, name: e.target.value})} required style={inputStyle} />
+            <input type="datetime-local" value={formatDateForInput(editingRaid.raid_date)} onChange={(e) => setEditingRaid({...editingRaid, raid_date: e.target.value})} required style={inputStyle} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <input type="number" value={editingRaid.size} onChange={(e) => setEditingRaid({...editingRaid, size: e.target.value})} required style={inputStyle} />
+              <select value={editingRaid.status} onChange={(e) => setEditingRaid({...editingRaid, status: e.target.value})} style={inputStyle}>
+                <option value="open">Open</option>
+                <option value="closed">Closed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button type="submit" className="btn" style={{ background: '#FFD700', color: 'black', flex: 1 }}>Update Raid</button>
+              <button type="button" onClick={() => setEditingRaid(null)} className="btn ghost" style={{ flex: 1 }}>Cancel</button>
+            </div>
+          </form>
+        )}
+
+        {/* Raids List */}
+        {raids.length === 0 ? (
+          <p className="sub">No raids scheduled yet.</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {raids.map(raid => (
+              <div key={raid.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: 'rgba(10, 14, 26, 0.7)', borderRadius: '8px', border: '1px solid #1E2A45', flexWrap: 'wrap', gap: '12px' }}>
+                <div style={{ flex: 1, minWidth: '200px' }}>
+                  <strong style={{ color: '#E6EAF2', fontFamily: 'Cinzel, serif', fontSize: '16px' }}>{raid.name}</strong>
+                  <div style={{ fontSize: '13px', color: '#8B96B0', marginTop: '4px' }}>
+                    📅 {new Date(raid.raid_date).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} • 👥 {raid.size}-man • 
+                    <span style={{ color: raid.status === 'open' ? '#3ECF8E' : '#FF6B6B', marginLeft: '6px', fontWeight: 'bold' }}>{raid.status.toUpperCase()}</span>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button onClick={() => setEditingRaid(raid)} className="btn ghost" style={{ padding: '6px 12px', fontSize: '11px' }}>✏️ Edit</button>
+                  <button onClick={() => handleDeleteRaid(raid.id)} className="btn" style={{ background: '#FF6B6B', padding: '6px 12px', fontSize: '11px' }}>🗑️ Delete</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* === DEL 5: ADD EXISTING MEMBER === */}
+      <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '8px', color: '#3ECF8E' }}>👥 Add Existing Guild Member</h2>
         <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>Use this for players who are already in the guild.</p>
         <form onSubmit={handleAddExistingMember} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -187,9 +330,11 @@ export default function Admin() {
         </form>
       </div>
 
-      {/* === DEL 5: ANSÖKNINGAR (UPPDATERAD MED NYA FRÅGOR) === */}
-      <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #4C8DFF', paddingLeft: '20px' }}>
-        <h2 style={{ marginBottom: '16px' }}>📝 Applications ({applications.length} total, {applications.filter(a => a.status === 'pending').length} pending)</h2>
+      {/* === DEL 6: ANSÖKNINGAR === */}
+      <div className="card" style={{ marginBottom: '32px' }}>
+        <h2 style={{ marginBottom: '16px', color: '#4C8DFF' }}>
+          📝 Applications ({applications.length} total, {applications.filter(a => a.status === 'pending').length} pending)
+        </h2>
         {applications.length === 0 ? (<p className="sub">No applications yet.</p>) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {applications.map(app => (
@@ -198,18 +343,26 @@ export default function Admin() {
                   <strong style={{ color: '#FFF', fontFamily: 'Cinzel, serif' }}>{app.character_name}</strong>
                   <span style={{ color: app.status === 'approved' ? '#3ECF8E' : app.status === 'rejected' ? '#FF6B6B' : '#4C8DFF', fontWeight: 'bold', textTransform: 'capitalize' }}>{app.status}</span>
                 </div>
-                <p style={{ fontSize: '14px', color: '#8B96B0', marginBottom: '8px' }}>{app.wow_class} {app.wow_spec} ({app.role})</p>
-                
-                {/* NYA FRÅGOR VISAS HÄR */}
+                <p style={{ fontSize: '14px', color: '#8B96B0', marginBottom: '8px' }}>{app.wow_class} {app.wow_spec} ({app.role}) • Level {app.character_level || 'N/A'}</p>
+
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px', fontSize: '14px' }}>
-                  <div><strong style={{color: '#FFD700'}}>Age:</strong> <span style={{color: '#E6EAF2'}}>{app.age || 'N/A'}</span></div>
                   <div><strong style={{color: '#FFD700'}}>Discord & Mic:</strong> <span style={{color: app.has_discord === 'Yes' ? '#3ECF8E' : '#FF6B6B'}}>{app.has_discord || 'N/A'}</span></div>
+                  <div><strong style={{color: '#FFD700'}}>Days/Week:</strong> <span style={{color: '#E6EAF2'}}>{app.days_per_week || 'N/A'}</span></div>
+                  <div><strong style={{color: '#FFD700'}}>Playing since:</strong> <span style={{color: '#E6EAF2'}}>{app.years_playing || 'N/A'}</span></div>
+                  <div><strong style={{color: '#FFD700'}}>Content pref:</strong> <span style={{color: '#E6EAF2'}}>{app.content_preference || 'N/A'}</span></div>
+                  <div><strong style={{color: '#FFD700'}}>Gear level:</strong> <span style={{color: '#E6EAF2'}}>{app.gear_level || 'N/A'}</span></div>
+                  <div><strong style={{color: '#FFD700'}}>Professions:</strong> <span style={{color: '#E6EAF2'}}>{app.professions || 'N/A'}</span></div>
                 </div>
 
-                <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Previous Progression:</strong> <span style={{color: '#E6EAF2'}}>{app.previous_progression || 'N/A'}</span></p>
-                <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Loot System Exp:</strong> <span style={{color: '#E6EAF2'}}>{app.loot_experience || 'N/A'}</span></p>
-                <p style={{ fontSize: '14px', marginBottom: '12px' }}><strong style={{color: '#FFD700'}}>Why us:</strong> <span style={{color: '#E6EAF2'}}>{app.why_us}</span></p>
-                
+                {app.raiding_experience && <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Raiding Exp:</strong> <span style={{color: '#E6EAF2'}}>{app.raiding_experience}</span></p>}
+                {app.other_guilds && <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Other Guilds:</strong> <span style={{color: '#E6EAF2'}}>{app.other_guilds}</span></p>}
+                <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Why us:</strong> <span style={{color: '#E6EAF2'}}>{app.why_us}</span></p>
+                {app.what_to_bring && <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>What they bring:</strong> <span style={{color: '#E6EAF2'}}>{app.what_to_bring}</span></p>}
+                {app.differentiator && <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Why choose them:</strong> <span style={{color: '#E6EAF2'}}>{app.differentiator}</span></p>}
+                {app.long_term_goals && <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Long-term goals:</strong> <span style={{color: '#E6EAF2'}}>{app.long_term_goals}</span></p>}
+                {app.availability_issues && <p style={{ fontSize: '14px', marginBottom: '8px' }}><strong style={{color: '#FFD700'}}>Availability issues:</strong> <span style={{color: '#E6EAF2'}}>{app.availability_issues}</span></p>}
+                {app.questions_for_officers && <p style={{ fontSize: '14px', marginBottom: '12px' }}><strong style={{color: '#FFD700'}}>Questions for us:</strong> <span style={{color: '#E6EAF2'}}>{app.questions_for_officers}</span></p>}
+
                 {app.status === 'pending' && (
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button onClick={() => handleApplicationDecision(app.id, 'approved')} className="btn" style={{ background: '#3ECF8E', padding: '8px 16px', fontSize: '12px' }}>Approve</button>
@@ -222,8 +375,8 @@ export default function Admin() {
         )}
       </div>
 
-      {/* === DEL 6: ADD LOOT === */}
-      <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #FFA500', paddingLeft: '20px' }}>
+      {/* === DEL 7: ADD LOOT === */}
+      <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '16px', color: '#FFA500' }}>💰 Add Loot Drop</h2>
         <form onSubmit={handleAddLoot} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -238,9 +391,9 @@ export default function Admin() {
         </form>
       </div>
 
-      {/* === DEL 7: REGISTRERADE KONTON === */}
-      <div className="card" style={{ borderLeft: '3px solid #8B96B0', paddingLeft: '20px' }}>
-        <h2 style={{ marginBottom: '16px' }}>🔑 Registered Accounts (Login)</h2>
+      {/* === DEL 8: REGISTRERADE KONTON === */}
+      <div className="card">
+        <h2 style={{ marginBottom: '16px', color: '#8B96B0' }}>🔑 Registered Accounts (Login)</h2>
         {profiles.length === 0 ? (<p className="sub">No accounts yet.</p>) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {profiles.map(profile => (
