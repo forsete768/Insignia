@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
-import { CLASSES, SPECS, ROLES } from '../lib/wow'
+import { CLASSES, SPECS, ROLES, CLASS_COLORS } from '../lib/wow'
 
 const ADMIN_RAIDS = ['Barrow Deeps', 'Hyjal Summit', "Onyxia's Lair"]
 
@@ -15,11 +15,14 @@ export default function Admin() {
   const [selectedAdminRaid, setSelectedAdminRaid] = useState('Barrow Deeps')
   const [message, setMessage] = useState('')
 
-  // Raid Management States
   const [raids, setRaids] = useState([])
   const [showCreateRaid, setShowCreateRaid] = useState(false)
   const [editingRaid, setEditingRaid] = useState(null)
   const [raidForm, setRaidForm] = useState({ name: '', raid_date: '', size: '10', status: 'open' })
+
+  // 🆕 Manage Signups States
+  const [selectedSignupRaid, setSelectedSignupRaid] = useState(null)
+  const [signupList, setSignupList] = useState([])
 
   const [lootItem, setLootItem] = useState('')
   const [lootChar, setLootChar] = useState('')
@@ -41,6 +44,7 @@ export default function Admin() {
 
   useEffect(() => { checkAccess() }, [])
   useEffect(() => { if (isOfficer) fetchRaidProgress() }, [selectedAdminRaid, isOfficer])
+  useEffect(() => { if (selectedSignupRaid) fetchSignupsForRaid(selectedSignupRaid) }, [selectedSignupRaid])
 
   const checkAccess = async () => {
     const { data: { user } } = await supabase.auth.getUser()
@@ -52,7 +56,7 @@ export default function Admin() {
       fetchApplications()
       fetchProfiles()
       fetchRaidProgress()
-      fetchRaids() // 🆕 Hämta raids vid inloggning
+      fetchRaids()
     }
   }
 
@@ -72,10 +76,30 @@ export default function Admin() {
     if (data) setRaidProgress(data)
   }
 
-  // 🆕 Raid Management Functions
   const fetchRaids = async () => {
     const { data } = await supabase.from('raids').select('*').order('raid_date', { ascending: true })
     if (data) setRaids(data)
+  }
+
+  // 🆕 Signups Functions
+  const fetchSignupsForRaid = async (raidId) => {
+    const { data } = await supabase
+      .from('raid_signups')
+      .select('*')
+      .eq('raid_id', raidId)
+      .order('created_at', { ascending: true })
+    if (data) setSignupList(data)
+  }
+
+  const handleRemoveSignup = async (signupId) => {
+    if (!window.confirm('Remove this player from the raid?')) return
+    const { error } = await supabase.from('raid_signups').delete().eq('id', signupId)
+    if (!error) {
+      setMessage('✅ Player removed from raid!')
+      fetchSignupsForRaid(selectedSignupRaid)
+    } else {
+      setMessage('❌ Error: ' + error.message)
+    }
   }
 
   const handleCreateRaid = async (e) => {
@@ -104,7 +128,6 @@ export default function Admin() {
       size: parseInt(editingRaid.size),
       status: editingRaid.status
     }).eq('id', editingRaid.id)
-    
     if (!error) {
       setMessage('✅ Raid updated!')
       setEditingRaid(null)
@@ -186,6 +209,12 @@ export default function Admin() {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
   }
 
+  const getRoleColor = (role) => {
+    if (role === 'Tank') return '#3ECF8E'
+    if (role === 'Healer') return '#FFD700'
+    return '#FF6B6B'
+  }
+
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
@@ -224,9 +253,9 @@ export default function Admin() {
           <h2 style={{ color: '#FFD700', margin: 0 }}>🏆 Raid Progress</h2>
           <select value={selectedAdminRaid} onChange={(e) => setSelectedAdminRaid(e.target.value)} style={{ ...inputStyle, padding: '8px 12px' }}>{ADMIN_RAIDS.map(r => <option key={r} value={r}>{r}</option>)}</select>
         </div>
-        <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>Klicka på knapparna för att markera vilka bosses ni har dödat.</p>
+        <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>Click the buttons to mark which bosses you have killed.</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(10, 14, 26, 0.7)', padding: '16px', borderRadius: '8px', border: '1px solid #1E2A45' }}>
-          {raidProgress.length === 0 ? (<p className="sub">Inga bosses hittade för {selectedAdminRaid}. Kör SQL-scriptet i Supabase!</p>) : (
+          {raidProgress.length === 0 ? (<p className="sub">No bosses found for {selectedAdminRaid}. Run the SQL script in Supabase!</p>) : (
             raidProgress.map(boss => (
               <div key={boss.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: boss.is_killed ? 'rgba(62, 207, 142, 0.1)' : 'rgba(255, 107, 107, 0.05)', borderRadius: '6px', border: `1px solid ${boss.is_killed ? '#3ECF8E' : '#1E2A45'}` }}>
                 <span style={{ color: boss.is_killed ? '#3ECF8E' : '#8B96B0', fontWeight: 'bold', fontFamily: 'Cinzel, serif', letterSpacing: '1px' }}>{boss.boss_name}</span>
@@ -237,7 +266,7 @@ export default function Admin() {
         </div>
       </div>
 
-      {/* === 🆕 DEL 4: MANAGE RAIDS === */}
+      {/* === DEL 4: MANAGE RAIDS === */}
       <div className="card" style={{ marginBottom: '32px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h2 style={{ color: '#FF6B6B', margin: 0 }}>⚔️ Manage Raids</h2>
@@ -246,7 +275,6 @@ export default function Admin() {
           )}
         </div>
 
-        {/* Create Form */}
         {showCreateRaid && (
           <form onSubmit={handleCreateRaid} style={{ background: 'rgba(10, 14, 26, 0.7)', padding: '16px', borderRadius: '8px', border: '1px solid #3ECF8E', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <h3 style={{ color: '#3ECF8E', fontSize: '16px', margin: 0 }}>New Raid</h3>
@@ -267,7 +295,6 @@ export default function Admin() {
           </form>
         )}
 
-        {/* Edit Form */}
         {editingRaid && (
           <form onSubmit={handleUpdateRaid} style={{ background: 'rgba(10, 14, 26, 0.7)', padding: '16px', borderRadius: '8px', border: '1px solid #FFD700', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <h3 style={{ color: '#FFD700', fontSize: '16px', margin: 0 }}>Edit Raid</h3>
@@ -288,7 +315,6 @@ export default function Admin() {
           </form>
         )}
 
-        {/* Raids List */}
         {raids.length === 0 ? (
           <p className="sub">No raids scheduled yet.</p>
         ) : (
@@ -312,7 +338,102 @@ export default function Admin() {
         )}
       </div>
 
-      {/* === DEL 5: ADD EXISTING MEMBER === */}
+      {/* === 🆕 DEL 5: MANAGE RAID SIGNUPS === */}
+      <div className="card" style={{ marginBottom: '32px' }}>
+        <h2 style={{ marginBottom: '16px', color: '#E91E63' }}>📋 Manage Raid Signups</h2>
+        <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>Select a raid to view and manage player signups. Use the × button to remove a player.</p>
+
+        <div style={{ marginBottom: '16px' }}>
+          <label style={{ display: 'block', marginBottom: '6px', color: '#8B96B0', fontSize: '13px' }}>Select Raid:</label>
+          <select
+            value={selectedSignupRaid || ''}
+            onChange={(e) => setSelectedSignupRaid(e.target.value ? parseInt(e.target.value) : null)}
+            style={{ ...inputStyle, width: '100%' }}
+          >
+            <option value="">-- Choose a raid --</option>
+            {raids.map(r => (
+              <option key={r.id} value={r.id}>{r.name} ({r.size}-man)</option>
+            ))}
+          </select>
+        </div>
+
+        {selectedSignupRaid && (
+          <>
+            {signupList.length === 0 ? (
+              <p className="sub">No players have signed up for this raid yet.</p>
+            ) : (
+              <>
+                {/* Role summary */}
+                <div style={{
+                  display: 'flex',
+                  gap: '16px',
+                  marginBottom: '16px',
+                  padding: '12px',
+                  background: 'rgba(10, 14, 26, 0.5)',
+                  borderRadius: '8px',
+                  flexWrap: 'wrap'
+                }}>
+                  <span style={{ fontSize: '13px', color: '#3ECF8E', fontWeight: 'bold' }}>
+                    🛡️ Tanks: {signupList.filter(s => s.role === 'Tank').length}
+                  </span>
+                  <span style={{ fontSize: '13px', color: '#FFD700', fontWeight: 'bold' }}>
+                    ✨ Healers: {signupList.filter(s => s.role === 'Healer').length}
+                  </span>
+                  <span style={{ fontSize: '13px', color: '#FF6B6B', fontWeight: 'bold' }}>
+                    ⚔️ DPS: {signupList.filter(s => s.role === 'DPS').length}
+                  </span>
+                  <span style={{ fontSize: '13px', color: '#4C8DFF', fontWeight: 'bold' }}>
+                    👥 Total: {signupList.length}
+                  </span>
+                </div>
+
+                {/* Signups list */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {signupList.map(s => (
+                    <div key={s.id} style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '12px',
+                      background: 'rgba(10, 14, 26, 0.7)',
+                      borderRadius: '6px',
+                      border: `1px solid ${CLASS_COLORS[s.wow_class] || '#1E2A45'}`
+                    }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{
+                          color: CLASS_COLORS[s.wow_class] || '#E6EAF2',
+                          fontWeight: 'bold',
+                          fontFamily: 'Cinzel, serif',
+                          fontSize: '15px'
+                        }}>
+                          {s.character_name}
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#8B96B0', marginTop: '2px' }}>
+                          {s.wow_class}{s.wow_spec ? ` • ${s.wow_spec}` : ''} • 
+                          <span style={{ color: getRoleColor(s.role), fontWeight: 'bold', marginLeft: '4px' }}>{s.role}</span>
+                          {s.note && <span style={{ color: '#B8C2D9', fontStyle: 'italic', marginLeft: '8px' }}>— {s.note}</span>}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#555', marginTop: '2px' }}>
+                          Signed up: {new Date(s.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleRemoveSignup(s.id)}
+                        className="btn"
+                        style={{ background: '#FF6B6B', padding: '6px 12px', fontSize: '11px', marginLeft: '12px' }}
+                      >
+                        × Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* === DEL 6: ADD EXISTING MEMBER === */}
       <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '8px', color: '#3ECF8E' }}>👥 Add Existing Guild Member</h2>
         <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>Use this for players who are already in the guild.</p>
@@ -330,7 +451,7 @@ export default function Admin() {
         </form>
       </div>
 
-      {/* === DEL 6: ANSÖKNINGAR === */}
+      {/* === DEL 7: ANSÖKNINGAR === */}
       <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '16px', color: '#4C8DFF' }}>
           📝 Applications ({applications.length} total, {applications.filter(a => a.status === 'pending').length} pending)
@@ -375,7 +496,7 @@ export default function Admin() {
         )}
       </div>
 
-      {/* === DEL 7: ADD LOOT === */}
+      {/* === DEL 8: ADD LOOT === */}
       <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '16px', color: '#FFA500' }}>💰 Add Loot Drop</h2>
         <form onSubmit={handleAddLoot} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -391,7 +512,7 @@ export default function Admin() {
         </form>
       </div>
 
-      {/* === DEL 8: REGISTRERADE KONTON === */}
+      {/* === DEL 9: REGISTRERADE KONTON === */}
       <div className="card">
         <h2 style={{ marginBottom: '16px', color: '#8B96B0' }}>🔑 Registered Accounts (Login)</h2>
         {profiles.length === 0 ? (<p className="sub">No accounts yet.</p>) : (

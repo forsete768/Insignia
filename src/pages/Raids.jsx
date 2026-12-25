@@ -7,7 +7,6 @@ export default function Raids() {
   const [signups, setSignups] = useState({})
   const [selectedRaid, setSelectedRaid] = useState(null)
 
-  // Anmälningsformulär
   const [charName, setCharName] = useState('')
   const [charClass, setCharClass] = useState('Warrior')
   const [charRole, setCharRole] = useState('DPS')
@@ -66,16 +65,6 @@ export default function Raids() {
       fetchSignups(selectedRaid.id)
     }
     setSubmitting(false)
-  }
-
-  const handleRemoveSignup = async (signupId, raidId) => {
-    const { error } = await supabase
-      .from('raid_signups')
-      .delete()
-      .eq('id', signupId)
-    if (!error) {
-      fetchSignups(raidId)
-    }
   }
 
   const formatDate = (dateString) => {
@@ -165,7 +154,6 @@ export default function Raids() {
                   )}
                 </div>
 
-                {/* Progress bar */}
                 <div style={{
                   width: '100%',
                   height: '6px',
@@ -188,7 +176,6 @@ export default function Raids() {
         </div>
       )}
 
-      {/* === DETALJERAD VY FÖR VALD RAID === */}
       {selectedRaid && (
         <div className="card" style={{ background: 'rgba(10, 14, 26, 0.85)', borderRadius: '12px', padding: '24px', border: '1px solid #1E2A45' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
@@ -203,83 +190,72 @@ export default function Raids() {
             </button>
           </div>
 
-          {/* === ANMÄLDA SPELARE === */}
-          <h3 style={{ color: '#4C8DFF', marginBottom: '12px', fontFamily: 'Cinzel, serif', fontSize: '16px', letterSpacing: '1px' }}>
+          <h3 style={{ color: '#4C8DFF', marginBottom: '8px', fontFamily: 'Cinzel, serif', fontSize: '16px', letterSpacing: '1px' }}>
             📋 Raid Roster
           </h3>
+
+          {/* 🆕 Info om avbokning via Discord */}
+          <p style={{ fontSize: '12px', color: '#8B96B0', fontStyle: 'italic', marginBottom: '16px' }}>
+            💬 Need to cancel? Please contact an officer in Discord — do not share your spot.
+          </p>
 
           {currentSignups.length === 0 ? (
             <p className="sub" style={{ marginBottom: '24px' }}>
               No one has signed up yet. Be the first!
             </p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px', marginBottom: '24px' }}>
-              {currentSignups.map(s => (
-                <div key={s.id} style={{
-                  padding: '10px 14px',
-                  background: 'rgba(10, 14, 26, 0.7)',
-                  borderRadius: '6px',
-                  border: `1px solid ${CLASS_COLORS[s.wow_class] || '#1E2A45'}`,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center'
-                }}>
-                  <div>
-                    <div style={{
-                      color: CLASS_COLORS[s.wow_class] || '#E6EAF2',
-                      fontWeight: 'bold',
-                      fontFamily: 'Cinzel, serif',
-                      fontSize: '14px'
-                    }}>
-                      {s.character_name}
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px', marginBottom: '20px' }}>
+                {currentSignups.map(s => (
+                  <div key={s.id} style={{
+                    padding: '10px 14px',
+                    background: 'rgba(10, 14, 26, 0.7)',
+                    borderRadius: '6px',
+                    border: `1px solid ${CLASS_COLORS[s.wow_class] || '#1E2A45'}`,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center'
+                  }}>
+                    <div>
+                      <div style={{
+                        color: CLASS_COLORS[s.wow_class] || '#E6EAF2',
+                        fontWeight: 'bold',
+                        fontFamily: 'Cinzel, serif',
+                        fontSize: '14px'
+                      }}>
+                        {s.character_name}
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#8B96B0' }}>
+                        {s.wow_class} • <span style={{ color: getRoleColor(s.role), fontWeight: 'bold' }}>{s.role}</span>
+                      </div>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#8B96B0' }}>
-                      {s.wow_class} • <span style={{ color: getRoleColor(s.role), fontWeight: 'bold' }}>{s.role}</span>
-                    </div>
+                    <span style={{ fontSize: '11px', color: '#3ECF8E', fontStyle: 'italic' }}>✓ Confirmed</span>
                   </div>
-                  <button
-                    onClick={() => handleRemoveSignup(s.id, selectedRaid.id)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#FF6B6B',
-                      cursor: 'pointer',
-                      fontSize: '16px',
-                      padding: '4px'
-                    }}
-                    title="Remove signup"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+
+              <div style={{
+                display: 'flex',
+                gap: '16px',
+                marginBottom: '24px',
+                padding: '12px',
+                background: 'rgba(10, 14, 26, 0.5)',
+                borderRadius: '8px',
+                flexWrap: 'wrap'
+              }}>
+                <span style={{ fontSize: '13px', color: '#3ECF8E', fontWeight: 'bold' }}>
+                  🛡️ Tanks: {currentSignups.filter(s => s.role === 'Tank').length}
+                </span>
+                <span style={{ fontSize: '13px', color: '#FFD700', fontWeight: 'bold' }}>
+                  ✨ Healers: {currentSignups.filter(s => s.role === 'Healer').length}
+                </span>
+                <span style={{ fontSize: '13px', color: '#FF6B6B', fontWeight: 'bold' }}>
+                  ⚔️ DPS: {currentSignups.filter(s => s.role === 'DPS').length}
+                </span>
+              </div>
+            </>
           )}
 
-          {/* === ROLLE-RÄKNING === */}
-          {currentSignups.length > 0 && (
-            <div style={{
-              display: 'flex',
-              gap: '16px',
-              marginBottom: '24px',
-              padding: '12px',
-              background: 'rgba(10, 14, 26, 0.5)',
-              borderRadius: '8px',
-              flexWrap: 'wrap'
-            }}>
-              <span style={{ fontSize: '13px', color: '#3ECF8E', fontWeight: 'bold' }}>
-                🛡️ Tanks: {currentSignups.filter(s => s.role === 'Tank').length}
-              </span>
-              <span style={{ fontSize: '13px', color: '#FFD700', fontWeight: 'bold' }}>
-                ✨ Healers: {currentSignups.filter(s => s.role === 'Healer').length}
-              </span>
-              <span style={{ fontSize: '13px', color: '#FF6B6B', fontWeight: 'bold' }}>
-                ⚔️ DPS: {currentSignups.filter(s => s.role === 'DPS').length}
-              </span>
-            </div>
-          )}
-
-          {/* === ANMÄL DIG === */}
           {spotsLeft > 0 && (
             <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '20px' }}>
               <h3 style={{ color: '#3ECF8E', marginBottom: '16px', fontFamily: 'Cinzel, serif', fontSize: '16px', letterSpacing: '1px' }}>
