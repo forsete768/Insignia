@@ -3,7 +3,11 @@
    Med synlig slottsbakgrund & Forum Media
    ============================================ */
 
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
 html, body {
   min-height: 100vh;
@@ -13,15 +17,26 @@ html, body {
 }
 
 body {
-  background: linear-gradient(rgba(8, 11, 20, 0.40), rgba(8, 11, 20, 0.55)), url('/hero-bg.jpg') no-repeat center center fixed;
+  background:
+    linear-gradient(rgba(8, 11, 20, 0.40), rgba(8, 11, 20, 0.55)),
+    url('/hero-bg.jpg') no-repeat center center fixed;
   background-size: cover;
   background-attachment: fixed;
   background-color: #080B14;
 }
 
-.container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
-.page { padding: 40px 20px 80px; min-height: calc(100vh - 160px); }
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
 
+.page {
+  padding: 40px 20px 80px;
+  min-height: calc(100vh - 160px);
+}
+
+/* --- 🏰 Rubriker i Cinzel (fantasy-stil) --- */
 h1, h2, h3, h4 {
   font-family: 'Cinzel', serif;
   font-weight: 700;
@@ -29,6 +44,7 @@ h1, h2, h3, h4 {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
 }
 
+/* --- Header --- */
 .header {
   background: rgba(13, 18, 32, 0.88);
   backdrop-filter: blur(12px);
@@ -40,7 +56,13 @@ h1, h2, h3, h4 {
   z-index: 50;
 }
 
-.header-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+.header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
 
 .logo {
   font-family: 'Cinzel', serif;
@@ -51,9 +73,18 @@ h1, h2, h3, h4 {
   text-decoration: none;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
 }
-.logo span { color: #FFD700; }
 
-.nav { display: flex; gap: 20px; flex-wrap: wrap; }
+.logo span {
+  color: #FFD700;
+}
+
+/* --- Navigation --- */
+.nav {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
 .nav a {
   font-family: 'Cinzel', serif;
   color: #8B96B0;
@@ -67,9 +98,18 @@ h1, h2, h3, h4 {
   transition: all 0.2s ease;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
-.nav a:hover { color: #4C8DFF; background: rgba(76, 141, 255, 0.1); }
-.nav a.active { color: #FFD700; background: rgba(255, 215, 0, 0.08); }
 
+.nav a:hover {
+  color: #4C8DFF;
+  background: rgba(76, 141, 255, 0.1);
+}
+
+.nav a.active {
+  color: #FFD700;
+  background: rgba(255, 215, 0, 0.08);
+}
+
+/* --- 🏰 Cards (TRANSPARENTA – texten flyter på borgen) --- */
 .card {
   background: transparent;
   backdrop-filter: none;
@@ -81,9 +121,20 @@ h1, h2, h3, h4 {
   box-shadow: none;
   transition: none;
 }
-.card:hover { border-color: transparent; box-shadow: none; }
 
-.card p, .card span, .card strong, .card em, .card label, .card div, .sub {
+.card:hover {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* --- Text-skugga så allt syns tydligt mot bilden --- */
+.card p,
+.card span,
+.card strong,
+.card em,
+.card label,
+.card div,
+.sub {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
 }
 
@@ -91,8 +142,15 @@ h1, h2, h3, h4 {
 .card h2 { font-size: 22px; }
 .card h3 { font-size: 18px; }
 
-.sub { color: #B8C2D9; font-size: 15px; font-family: 'Lora', serif; font-style: italic; }
+/* --- Text helpers --- */
+.sub {
+  color: #B8C2D9;
+  font-size: 15px;
+  font-family: 'Lora', serif;
+  font-style: italic;
+}
 
+/* --- 🏰 Knappar i Cinzel --- */
 .btn {
   display: inline-block;
   font-family: 'Cinzel', serif;
@@ -111,18 +169,71 @@ h1, h2, h3, h4 {
   transition: all 0.2s ease;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
-.btn:hover { background: #3A7AEE; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(76, 141, 255, 0.5); }
-.btn.ghost { background: rgba(13, 18, 32, 0.7); border: 1px solid #1E2A45; color: #8B96B0; }
-.btn.ghost:hover { border-color: #4C8DFF; color: #4C8DFF; background: rgba(76, 141, 255, 0.1); }
-.btn.discord-btn { background: #5865F2; box-shadow: 0 0 20px rgba(88, 101, 242, 0.4); }
-.btn.discord-btn:hover { background: #4752C4; box-shadow: 0 0 30px rgba(88, 101, 242, 0.6); }
 
-.grid { display: grid; gap: 20px; }
-.grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.grid-3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.btn:hover {
+  background: #3A7AEE;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(76, 141, 255, 0.5);
+}
 
-.hero-embers { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
-.ember { position: absolute; bottom: -10px; width: 6px; height: 6px; background: #FFD700; border-radius: 50%; opacity: 0; animation: float-up 8s infinite ease-in; }
+.btn.ghost {
+  background: rgba(13, 18, 32, 0.7);
+  border: 1px solid #1E2A45;
+  color: #8B96B0;
+}
+
+.btn.ghost:hover {
+  border-color: #4C8DFF;
+  color: #4C8DFF;
+  background: rgba(76, 141, 255, 0.1);
+}
+
+.btn.discord-btn {
+  background: #5865F2;
+  box-shadow: 0 0 20px rgba(88, 101, 242, 0.4);
+}
+
+.btn.discord-btn:hover {
+  background: #4752C4;
+  box-shadow: 0 0 30px rgba(88, 101, 242, 0.6);
+}
+
+/* --- Grid --- */
+.grid {
+  display: grid;
+  gap: 20px;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+/* --- 🏰 Hero-embers (svävande gnistor) --- */
+.hero-embers {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ember {
+  position: absolute;
+  bottom: -10px;
+  width: 6px;
+  height: 6px;
+  background: #FFD700;
+  border-radius: 50%;
+  opacity: 0;
+  animation: float-up 8s infinite ease-in;
+}
+
 .ember:nth-child(1) { left: 10%; animation-delay: 0s; }
 .ember:nth-child(2) { left: 30%; animation-delay: 2s; }
 .ember:nth-child(3) { left: 50%; animation-delay: 4s; }
@@ -130,25 +241,53 @@ h1, h2, h3, h4 {
 .ember:nth-child(5) { left: 90%; animation-delay: 3s; }
 
 @keyframes float-up {
-  0% { transform: translateY(0) scale(1); opacity: 0; }
-  10% { opacity: 0.8; }
-  100% { transform: translateY(-400px) scale(0.3); opacity: 0; }
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-400px) scale(0.3);
+    opacity: 0;
+  }
 }
 
+/* --- 🏰 HERO-rubrik "Insignia" – STÖRRE OCH EPISK --- */
 .hero-title {
   font-family: 'Cinzel', serif;
   font-size: 96px;
   font-weight: 900;
   letter-spacing: 8px;
   color: #E6EAF2;
-  text-shadow: 0 0 20px rgba(76, 141, 255, 0.4), 0 4px 12px rgba(0, 0, 0, 0.95), 0 0 40px rgba(255, 215, 0, 0.15);
+  text-shadow:
+    0 0 20px rgba(76, 141, 255, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.95),
+    0 0 40px rgba(255, 215, 0, 0.15);
   margin-bottom: 16px;
 }
 
-.news-item { padding: 16px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.news-item:last-child { border-bottom: none; }
-.news-date { font-family: 'Cinzel', serif; font-size: 12px; color: #FFD700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+/* --- News items --- */
+.news-item {
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
 
+.news-item:last-child {
+  border-bottom: none;
+}
+
+.news-date {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  color: #FFD700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+
+/* --- Forms (mörka rutor så de står ut mot borgen) --- */
 input, select, textarea {
   font-family: 'Lora', serif;
   font-size: 15px;
@@ -160,8 +299,13 @@ input, select, textarea {
   padding: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
-input:focus, select:focus, textarea:focus { border-color: #4C8DFF !important; box-shadow: 0 0 0 2px rgba(76, 141, 255, 0.3); }
 
+input:focus, select:focus, textarea:focus {
+  border-color: #4C8DFF !important;
+  box-shadow: 0 0 0 2px rgba(76, 141, 255, 0.3);
+}
+
+/* --- Footer --- */
 .footer {
   background: rgba(13, 18, 32, 0.9);
   backdrop-filter: blur(10px);
@@ -176,10 +320,23 @@ input:focus, select:focus, textarea:focus { border-color: #4C8DFF !important; bo
   margin-top: auto;
 }
 
-::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: #0A0E1A; }
-::-webkit-scrollbar-thumb { background: #1E2A45; border-radius: 5px; }
-::-webkit-scrollbar-thumb:hover { background: #4C8DFF; }
+/* --- Scrollbar --- */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0A0E1A;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1E2A45;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4C8DFF;
+}
 
 /* --- 📸 Forum Media Styling --- */
 .forum-media-img {
@@ -190,30 +347,76 @@ input:focus, select:focus, textarea:focus { border-color: #4C8DFF !important; bo
   object-fit: cover;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
+
 .forum-media-img:hover {
   transform: scale(1.03);
   box-shadow: 0 6px 20px rgba(76, 141, 255, 0.3);
 }
+
 .forum-media-video {
   max-width: 400px;
   max-height: 250px;
   border-radius: 8px;
   border: 1px solid #1E2A45;
   background: #000;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
+/* --- 🗓️ Raid Cards --- */
+.raid-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.raid-card:hover {
+  transform: translateY(-3px);
+}
+
+/* --- Responsiv design --- */
 @media (max-width: 768px) {
-  .header-inner { flex-direction: column; align-items: flex-start; }
-  .nav { width: 100%; justify-content: flex-start; gap: 12px; }
-  .nav a { font-size: 11px; padding: 4px 8px; }
-  .card { padding: 20px 0; }
-  .card h1 { font-size: 24px; }
-  .hero-title { font-size: 48px; letter-spacing: 4px; }
-  .page { padding: 20px 12px 60px; }
-  body { background-attachment: scroll; }
-  .forum-media-img { max-width: 100%; }
-  .forum-media-video { max-width: 100%; }
+  .header-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .nav {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+
+  .nav a {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  .card {
+    padding: 20px 0;
+  }
+
+  .card h1 {
+    font-size: 24px;
+  }
+
+  .hero-title {
+    font-size: 48px;
+    letter-spacing: 4px;
+  }
+
+  .page {
+    padding: 20px 12px 60px;
+  }
+
+  body {
+    background-attachment: scroll;
+  }
+
+  .forum-media-img {
+    max-width: 100%;
+  }
+
+  .forum-media-video {
+    max-width: 100%;
+  }
 }
