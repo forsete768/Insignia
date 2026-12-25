@@ -34,7 +34,6 @@ export default function Home() {
     if (data) setUpcomingRaids(data)
   }
 
-  // 🆕 Hämtar senaste guiderna och forumtrådarna
   const fetchRecentActivity = async () => {
     const { data: guidesData } = await supabase
       .from('guides')
@@ -43,7 +42,6 @@ export default function Home() {
       .limit(3)
     if (guidesData) setRecentGuides(guidesData)
 
-    // Använder RÄTT tabellnamn: forum_threads
     const { data: forumData } = await supabase
       .from('forum_threads')
       .select('*')
@@ -58,7 +56,6 @@ export default function Home() {
     return date.toLocaleDateString('sv-SE', { month: 'short', day: 'numeric' })
   }
 
-  // Smart fallback för författare – hittar rätt fält oavsett namn
   const getAuthor = (post) => {
     return post.author_name || post.author || post.username || post.user_name || 'Någon'
   }
@@ -67,7 +64,7 @@ export default function Home() {
     <>
       {/* === NYHETER === */}
       {news.length > 0 && (
-        <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #4C8DFF', paddingLeft: '20px' }}>
+        <div className="card" style={{ marginBottom: '32px' }}>
           <h2 style={{ marginBottom: '20px', color: '#4C8DFF' }}>📢 Latest News</h2>
           {news.map(item => (
             <div key={item.id} className="news-item">
@@ -80,7 +77,7 @@ export default function Home() {
       )}
 
       {/* === 🔔 SENASTE AKTIVITETEN === */}
-      <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #FFD700', paddingLeft: '20px' }}>
+      <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '20px', color: '#FFD700' }}>🔔 Senaste Aktiviteten</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '32px' }}>
 
@@ -176,7 +173,7 @@ export default function Home() {
 
       {/* === RAIDS & CLASSES === */}
       <div className="grid grid-2" style={{ marginTop: '24px' }}>
-        <div className="card" style={{ borderLeft: '3px solid #4C8DFF', paddingLeft: '20px' }}>
+        <div className="card">
           <h3 style={{ marginBottom: '16px', color: '#4C8DFF' }}>🗓️ Upcoming Raids</h3>
           {upcomingRaids.length === 0 ? (
             <p className="sub" style={{ marginBottom: 0, fontSize: '14px' }}>
@@ -218,7 +215,7 @@ export default function Home() {
           )}
         </div>
 
-        <div className="card" style={{ borderLeft: '3px solid #FF6B6B', paddingLeft: '20px' }}>
+        <div className="card">
           <h3 style={{ marginBottom: '16px', color: '#FF6B6B' }}>⚔️ Classes</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {Object.entries(CLASS_COLORS).map(([cls, color]) => (
