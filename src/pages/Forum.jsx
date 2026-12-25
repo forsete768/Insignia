@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../supabaseClient'
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024   // 10 MB
-const MAX_VIDEO_SIZE = 50 * 1024 * 1024   // 50 MB (KVAR!)
+const MAX_VIDEO_SIZE = 50 * 1024 * 1024   // 50 MB
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const VIDEO_TYPES = ['video/mp4', 'video/webm']
 
@@ -12,17 +12,14 @@ export default function Forum() {
   const [selectedThread, setSelectedThread] = useState(null)
   const [replies, setReplies] = useState([])
 
-  // Ny tråd
   const [title, setTitle] = useState('')
   const [authorName, setAuthorName] = useState('')
   const [content, setContent] = useState('')
   const [categoryId, setCategoryId] = useState('')
 
-  // Svar
   const [replyAuthor, setReplyAuthor] = useState('')
   const [replyContent, setReplyContent] = useState('')
 
-  // Media & YouTube
   const [selectedFiles, setSelectedFiles] = useState([])
   const [youtubeInput, setYoutubeInput] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -57,7 +54,6 @@ export default function Forum() {
     if (data) setReplies(data)
   }
 
-  // 📁 Filval (Bilder & Videor upp till 50 MB)
   const handleFileSelect = (e) => {
     const files = Array.from(e.target.files)
     const validFiles = []
@@ -67,15 +63,15 @@ export default function Forum() {
       const isVideo = VIDEO_TYPES.includes(file.type)
 
       if (!isImage && !isVideo) {
-        setMessage(`❌ "${file.name}" är inte en giltig bild- eller videofil.`)
+        setMessage(`❌ "${file.name}" is not a valid image or video file.`)
         return
       }
       if (isImage && file.size > MAX_IMAGE_SIZE) {
-        setMessage(`❌ "${file.name}" är för stor (max 10 MB för bilder).`)
+        setMessage(`❌ "${file.name}" is too large (max 10 MB for images).`)
         return
       }
       if (isVideo && file.size > MAX_VIDEO_SIZE) {
-        setMessage(`❌ "${file.name}" är för stor (max 50 MB för videor).`)
+        setMessage(`❌ "${file.name}" is too large (max 50 MB for videos).`)
         return
       }
       validFiles.push(file)
@@ -92,13 +88,11 @@ export default function Forum() {
     setSelectedFiles(prev => prev.filter((_, i) => i !== index))
   }
 
-  // 🎬 YouTube-länk-parser
   const parseYoutubeLinks = (text) => {
     if (!text) return []
     const links = text.split('\n').map(l => l.trim()).filter(l => l)
-    // Regex som hittar YouTube ID från vanliga länkar, shorts och youtu.be
     const ytRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i
-    
+
     return links.map(link => {
       const match = link.match(ytRegex)
       if (match) {
@@ -108,7 +102,6 @@ export default function Forum() {
     }).filter(Boolean)
   }
 
-  // ⬆️ Ladda upp filer till Supabase Storage
   const uploadFiles = async () => {
     if (selectedFiles.length === 0) return []
     const urls = []
@@ -125,7 +118,6 @@ export default function Forum() {
     return urls
   }
 
-  // 📝 Skapa ny tråd
   const handleSubmitThread = async (e) => {
     e.preventDefault()
     setMessage('')
@@ -137,7 +129,7 @@ export default function Forum() {
 
     const { error } = await supabase.from('forum_threads').insert([{
       title,
-      author_name: authorName || 'Anonym',
+      author_name: authorName || 'Anonymous',
       content,
       category_id: categoryId,
       media_urls: allMedia.length > 0 ? JSON.stringify(allMedia) : null
@@ -146,14 +138,13 @@ export default function Forum() {
     if (error) {
       setMessage('❌ ' + error.message)
     } else {
-      setMessage('✅ Tråd publicerad!')
+      setMessage('✅ Thread published!')
       setTitle(''); setAuthorName(''); setContent(''); setSelectedFiles([]); setYoutubeInput('')
       fetchThreads()
     }
     setUploading(false)
   }
 
-  // 💬 Skapa svar
   const handleSubmitReply = async (e) => {
     e.preventDefault()
     setMessage('')
@@ -165,7 +156,7 @@ export default function Forum() {
 
     const { error } = await supabase.from('forum_replies').insert([{
       thread_id: selectedThread.id,
-      author_name: replyAuthor || 'Anonym',
+      author_name: replyAuthor || 'Anonymous',
       content: replyContent,
       media_urls: allMedia.length > 0 ? JSON.stringify(allMedia) : null
     }])
@@ -173,7 +164,7 @@ export default function Forum() {
     if (error) {
       setMessage('❌ ' + error.message)
     } else {
-      setMessage('✅ Svar publicerat!')
+      setMessage('✅ Reply published!')
       setReplyAuthor(''); setReplyContent(''); setSelectedFiles([]); setYoutubeInput('')
       fetchReplies(selectedThread.id)
     }
@@ -200,7 +191,7 @@ export default function Forum() {
             )
           }
           if (m.type.startsWith('image/')) {
-            return <img key={i} src={m.url} alt="Uppladdad bild" className="forum-media-img" onClick={() => window.open(m.url, '_blank')} />
+            return <img key={i} src={m.url} alt="Uploaded image" className="forum-media-img" onClick={() => window.open(m.url, '_blank')} />
           }
           if (m.type.startsWith('video/')) {
             return <video key={i} src={m.url} controls className="forum-media-video" />
@@ -213,7 +204,7 @@ export default function Forum() {
 
   const formatDate = (dateString) => {
     if (!dateString) return ''
-    return new Date(dateString).toLocaleDateString('sv-SE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
   }
 
   const inputStyle = {
@@ -230,20 +221,20 @@ export default function Forum() {
     <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <button type="button" onClick={() => fileInputRef.current?.click()} className="btn ghost" style={{ padding: '8px 14px', fontSize: '12px' }}>
-          📎 Ladda upp bild/video (Max 50 MB)
+          📎 Upload image/video (Max 50 MB)
         </button>
-        <span style={{ fontSize: '12px', color: '#8B96B0' }}>Bilder max 10 MB · Videor max 50 MB</span>
+        <span style={{ fontSize: '12px', color: '#8B96B0' }}>Images max 10 MB · Videos max 50 MB</span>
       </div>
       <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" onChange={handleFileSelect} style={{ display: 'none' }} />
-      
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <span style={{ fontSize: '12px', color: '#8B96B0' }}>🎬 Eller klistra in YouTube-länkar (en per rad):</span>
-        <textarea 
-          placeholder="https://youtube.com/watch?v=...&#10;https://youtu.be/..." 
-          value={youtubeInput} 
-          onChange={(e) => setYoutubeInput(e.target.value)} 
-          rows="2" 
-          style={{ ...inputStyle, resize: 'vertical', fontSize: '13px' }} 
+        <span style={{ fontSize: '12px', color: '#8B96B0' }}>🎬 Or paste YouTube links (one per line):</span>
+        <textarea
+          placeholder="https://youtube.com/watch?v=...&#10;https://youtu.be/..."
+          value={youtubeInput}
+          onChange={(e) => setYoutubeInput(e.target.value)}
+          rows="2"
+          style={{ ...inputStyle, resize: 'vertical', fontSize: '13px' }}
         />
       </div>
 
@@ -270,27 +261,27 @@ export default function Forum() {
         </div>
       )}
 
-      {/* === NY TRÅD === */}
-      <div className="card" style={{ marginBottom: '32px', borderLeft: '3px solid #4C8DFF', paddingLeft: '20px' }}>
-        <h2 style={{ marginBottom: '16px', color: '#4C8DFF' }}>✍️ Skapa ny tråd</h2>
+      {/* === NEW THREAD === */}
+      <div className="card" style={{ marginBottom: '32px' }}>
+        <h2 style={{ marginBottom: '16px', color: '#4C8DFF' }}>✍️ Create New Thread</h2>
         <form onSubmit={handleSubmitThread} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <input type="text" placeholder="Titel" value={title} onChange={(e) => setTitle(e.target.value)} required style={inputStyle} />
-          <input type="text" placeholder="Ditt namn" value={authorName} onChange={(e) => setAuthorName(e.target.value)} style={inputStyle} />
+          <input type="text" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} required style={inputStyle} />
+          <input type="text" placeholder="Your name" value={authorName} onChange={(e) => setAuthorName(e.target.value)} style={inputStyle} />
           <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} style={inputStyle}>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <textarea placeholder="Skriv din tråd här..." value={content} onChange={(e) => setContent(e.target.value)} required rows="4" style={{ ...inputStyle, resize: 'vertical' }} />
+          <textarea placeholder="Write your thread here..." value={content} onChange={(e) => setContent(e.target.value)} required rows="4" style={{ ...inputStyle, resize: 'vertical' }} />
           <UploadArea />
-          <button type="submit" className="btn" disabled={uploading}>{uploading ? 'Laddar upp...' : 'Publicera tråd'}</button>
+          <button type="submit" className="btn" disabled={uploading}>{uploading ? 'Uploading...' : 'Publish Thread'}</button>
         </form>
       </div>
 
-      {/* === TRÅDLISTA === */}
+      {/* === THREAD LIST === */}
       {!selectedThread ? (
-        <div className="card" style={{ borderLeft: '3px solid #FFD700', paddingLeft: '20px' }}>
-          <h2 style={{ marginBottom: '16px', color: '#FFD700' }}>📜 Alla trådar</h2>
+        <div className="card">
+          <h2 style={{ marginBottom: '16px', color: '#FFD700' }}>📜 All Threads</h2>
           {threads.length === 0 ? (
-            <p className="sub">Inga trådar ännu. Var den första att skriva!</p>
+            <p className="sub">No threads yet. Be the first to write!</p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {threads.map(t => (
@@ -299,7 +290,7 @@ export default function Forum() {
                     <strong style={{ color: '#E6EAF2', fontFamily: 'Cinzel, serif', fontSize: '16px' }}>{t.title}</strong>
                     <span style={{ fontSize: '12px', color: '#8B96B0' }}>{formatDate(t.created_at)}</span>
                   </div>
-                  <p style={{ fontSize: '14px', color: '#8B96B0', marginTop: '6px' }}>av {t.author_name || 'Anonym'}</p>
+                  <p style={{ fontSize: '14px', color: '#8B96B0', marginTop: '6px' }}>by {t.author_name || 'Anonymous'}</p>
                   {parseMedia(t.media_urls).length > 0 && <span style={{ fontSize: '12px', color: '#4C8DFF' }}>📎 {parseMedia(t.media_urls).length} media</span>}
                 </div>
               ))}
@@ -308,24 +299,24 @@ export default function Forum() {
         </div>
       ) : (
         <>
-          {/* === EN TRÅD === */}
-          <div className="card" style={{ marginBottom: '24px', borderLeft: '3px solid #3ECF8E', paddingLeft: '20px' }}>
-            <button onClick={() => setSelectedThread(null)} className="btn ghost" style={{ marginBottom: '16px', padding: '6px 12px', fontSize: '12px' }}>← Tillbaka till alla trådar</button>
+          {/* === SINGLE THREAD === */}
+          <div className="card" style={{ marginBottom: '24px' }}>
+            <button onClick={() => setSelectedThread(null)} className="btn ghost" style={{ marginBottom: '16px', padding: '6px 12px', fontSize: '12px' }}>← Back to all threads</button>
             <h2 style={{ marginBottom: '8px' }}>{selectedThread.title}</h2>
-            <p style={{ fontSize: '13px', color: '#8B96B0', marginBottom: '12px' }}>av <strong style={{ color: '#E6EAF2' }}>{selectedThread.author_name || 'Anonym'}</strong> • {formatDate(selectedThread.created_at)}</p>
+            <p style={{ fontSize: '13px', color: '#8B96B0', marginBottom: '12px' }}>by <strong style={{ color: '#E6EAF2' }}>{selectedThread.author_name || 'Anonymous'}</strong> • {formatDate(selectedThread.created_at)}</p>
             <p style={{ color: '#B8C2D9', lineHeight: '1.7', whiteSpace: 'pre-wrap' }}>{selectedThread.content}</p>
             {renderMedia(selectedThread.media_urls)}
           </div>
 
-          {/* === SVAR === */}
-          <div className="card" style={{ marginBottom: '24px', borderLeft: '3px solid #9C27B0', paddingLeft: '20px' }}>
-            <h3 style={{ marginBottom: '16px', color: '#9C27B0' }}>💬 Svar ({replies.length})</h3>
-            {replies.length === 0 ? (<p className="sub">Inga svar ännu.</p>) : (
+          {/* === REPLIES === */}
+          <div className="card" style={{ marginBottom: '24px' }}>
+            <h3 style={{ marginBottom: '16px', color: '#9C27B0' }}>💬 Replies ({replies.length})</h3>
+            {replies.length === 0 ? (<p className="sub">No replies yet.</p>) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {replies.map(r => (
                   <div key={r.id} style={{ padding: '12px', background: 'rgba(10, 14, 26, 0.6)', borderRadius: '6px', border: '1px solid #1E2A45' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#8B96B0', marginBottom: '6px' }}>
-                      <strong style={{ color: '#4C8DFF' }}>{r.author_name || 'Anonym'}</strong>
+                      <strong style={{ color: '#4C8DFF' }}>{r.author_name || 'Anonymous'}</strong>
                       <span>{formatDate(r.created_at)}</span>
                     </div>
                     <p style={{ color: '#B8C2D9', whiteSpace: 'pre-wrap' }}>{r.content}</p>
@@ -336,14 +327,14 @@ export default function Forum() {
             )}
           </div>
 
-          {/* === NYTT SVAR === */}
-          <div className="card" style={{ borderLeft: '3px solid #4C8DFF', paddingLeft: '20px' }}>
-            <h3 style={{ marginBottom: '16px', color: '#4C8DFF' }}>✍️ Skriv ett svar</h3>
+          {/* === NEW REPLY === */}
+          <div className="card">
+            <h3 style={{ marginBottom: '16px', color: '#4C8DFF' }}>✍️ Write a Reply</h3>
             <form onSubmit={handleSubmitReply} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <input type="text" placeholder="Ditt namn" value={replyAuthor} onChange={(e) => setReplyAuthor(e.target.value)} style={inputStyle} />
-              <textarea placeholder="Ditt svar..." value={replyContent} onChange={(e) => setReplyContent(e.target.value)} required rows="3" style={{ ...inputStyle, resize: 'vertical' }} />
+              <input type="text" placeholder="Your name" value={replyAuthor} onChange={(e) => setReplyAuthor(e.target.value)} style={inputStyle} />
+              <textarea placeholder="Your reply..." value={replyContent} onChange={(e) => setReplyContent(e.target.value)} required rows="3" style={{ ...inputStyle, resize: 'vertical' }} />
               <UploadArea />
-              <button type="submit" className="btn" disabled={uploading}>{uploading ? 'Laddar upp...' : 'Publicera svar'}</button>
+              <button type="submit" className="btn" disabled={uploading}>{uploading ? 'Uploading...' : 'Publish Reply'}</button>
             </form>
           </div>
         </>
