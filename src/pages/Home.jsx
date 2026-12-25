@@ -53,16 +53,16 @@ export default function Home() {
   const formatDate = (dateString) => {
     if (!dateString) return ''
     const date = new Date(dateString)
-    return date.toLocaleDateString('sv-SE', { month: 'short', day: 'numeric' })
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   }
 
   const getAuthor = (post) => {
-    return post.author_name || post.author || post.username || post.user_name || 'Någon'
+    return post.author_name || post.author || post.username || post.user_name || 'Someone'
   }
 
   return (
     <>
-      {/* === NYHETER === */}
+      {/* === NEWS === */}
       {news.length > 0 && (
         <div className="card" style={{ marginBottom: '32px' }}>
           <h2 style={{ marginBottom: '20px', color: '#4C8DFF' }}>📢 Latest News</h2>
@@ -76,18 +76,18 @@ export default function Home() {
         </div>
       )}
 
-      {/* === 🔔 SENASTE AKTIVITETEN === */}
+      {/* === 🔔 LATEST ACTIVITY === */}
       <div className="card" style={{ marginBottom: '32px' }}>
-        <h2 style={{ marginBottom: '20px', color: '#FFD700' }}>🔔 Senaste Aktiviteten</h2>
+        <h2 style={{ marginBottom: '20px', color: '#FFD700' }}>🔔 Latest Activity</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '32px' }}>
 
-          {/* Guider */}
+          {/* Guides */}
           <div>
             <h3 style={{ color: '#9C27B0', marginBottom: '12px', fontSize: '16px', fontFamily: 'Cinzel, serif', letterSpacing: '1px' }}>
-              📖 Nya Guider
+              📖 New Guides
             </h3>
             {recentGuides.length === 0 ? (
-              <p className="sub" style={{ fontSize: '14px' }}>Inga nya guider än.</p>
+              <p className="sub" style={{ fontSize: '14px' }}>No new guides yet.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {recentGuides.map(g => (
@@ -107,10 +107,10 @@ export default function Home() {
           {/* Forum */}
           <div>
             <h3 style={{ color: '#3ECF8E', marginBottom: '12px', fontSize: '16px', fontFamily: 'Cinzel, serif', letterSpacing: '1px' }}>
-              💬 Senaste i Forumet
+              💬 Latest in Forum
             </h3>
             {recentForumPosts.length === 0 ? (
-              <p className="sub" style={{ fontSize: '14px' }}>Inga nya inlägg än.</p>
+              <p className="sub" style={{ fontSize: '14px' }}>No new posts yet.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {recentForumPosts.map(p => (
@@ -118,7 +118,7 @@ export default function Home() {
                     <Link to="/forum" style={{ color: '#E6EAF2', textDecoration: 'none', transition: 'color 0.2s' }}>
                       <strong>{p.title}</strong>
                       <span style={{ color: '#8B96B0', fontSize: '12px', marginLeft: '6px' }}>
-                        av {getAuthor(p)} • {formatDate(p.created_at)}
+                        by {getAuthor(p)} • {formatDate(p.created_at)}
                       </span>
                     </Link>
                   </div>
@@ -130,7 +130,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* === HERO SEKTION === */}
+      {/* === HERO SECTION === */}
       <div className="card" style={{ textAlign: 'center', padding: '56px 24px', position: 'relative' }}>
         <div className="hero-embers">
           <div className="ember"></div>
