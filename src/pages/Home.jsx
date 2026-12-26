@@ -68,6 +68,7 @@ export default function Home() {
         </div>
       </div>
 
+      {/* ↓↓↓ BARA NEDRÄKNINGEN HÄR – inga raid-kort ↓↓↓ */}
       <NextRaid />
 
       {failed && <p role="alert" style={{ color: '#FF6B6B', marginBottom: '16px' }}>Some content could not be loaded. Try refreshing the page.</p>}
