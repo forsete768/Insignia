@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { CLASS_COLORS, ROLE_ICONS } from '../lib/wow'
 
@@ -7,12 +8,14 @@ const muted = { color: '#8B96B0', fontSize: '13px' }
 const gridStyle = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(240px, 100%), 1fr))', gap: '12px' }
 
 export default function Roster() {
+  const [params, setParams] = useSearchParams()
   const [members, setMembers] = useState([])
   const [loot, setLoot] = useState([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [search, setSearch] = useState('')
   const [role, setRole] = useState('All')
+  const [cls, setCls] = useState(params.get('class') || 'All')
 
   useEffect(() => {
     const load = async () => {
@@ -36,11 +39,23 @@ export default function Roster() {
     load()
   }, [])
 
+  // Håll klass-filtret i synk med URL:en
+  useEffect(() => {
+    setCls(params.get('class') || 'All')
+  }, [params])
+
   if (loading) return <p className="sub" style={{ textAlign: 'center' }}>Loading roster...</p>
+
+  const clearClass = () => {
+    setCls('All')
+    params.delete('class')
+    setParams(params, { replace: true })
+  }
 
   const query = search.trim().toLowerCase()
   const visible = members.filter(m =>
     (role === 'All' || m.role === role) &&
+    (cls === 'All' || m.wow_class === cls) &&
     `${m.character_name} ${m.wow_class} ${m.wow_spec}`.toLowerCase().includes(query)
   )
 
@@ -77,6 +92,26 @@ export default function Roster() {
               </button>
             ))}
           </div>
+
+          {/* Aktivt klass-filter som en klickbar chip */}
+          {cls !== 'All' && (
+            <div style={{ marginBottom: '12px' }}>
+              <button
+                onClick={clearClass}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '8px',
+                  padding: '6px 14px', borderRadius: '20px', cursor: 'pointer',
+                  background: 'rgba(30,42,69,0.8)',
+                  border: `1px solid ${CLASS_COLORS[cls] || '#1E2A45'}`,
+                  color: CLASS_COLORS[cls] || '#E6EAF2', fontWeight: 'bold', fontSize: '13px'
+                }}
+              >
+                ⚔️ {cls} ({members.filter(m => m.wow_class === cls).length})
+                <span style={{ color: '#FF6B6B' }}>✕</span>
+              </button>
+            </div>
+          )}
+
           <input type="search" aria-label="Search members" placeholder="Search name, class or spec..."
             value={search} onChange={e => setSearch(e.target.value)} style={{ marginBottom: '16px' }} />
 

@@ -29,7 +29,7 @@ function ActivityList({ title, color, to, items, empty, renderItem }) {
 }
 
 export default function Home() {
-  const [data, setData] = useState({ news: [], guides: [], threads: [] })
+  const [data, setData] = useState({ news: [], guides: [], threads: [], members: [] })
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
 
@@ -39,10 +39,11 @@ export default function Home() {
         const results = await Promise.all([
           latest('news'),
           latest('guides'),
-          latest('forum_threads')
+          latest('forum_threads'),
+          supabase.from('applications').select('wow_class').eq('status', 'approved')
         ])
-        const [news, guides, threads] = results.map(r => r.data ?? [])
-        setData({ news, guides, threads })
+        const [news, guides, threads, roster] = results.map(r => r.data ?? [])
+        setData({ news, guides, threads, members: roster })
         setFailed(results.some(r => r.error))
       } catch {
         setFailed(true)
@@ -53,7 +54,14 @@ export default function Home() {
     load()
   }, [])
 
-  const { news, guides, threads } = data
+  const { news, guides, threads, members } = data
+
+  // Räkna medlemmar per klass
+  const counts = members.reduce((acc, m) => {
+    acc[m.wow_class] = (acc[m.wow_class] || 0) + 1
+    return acc
+  }, {})
+  const missing = Object.keys(CLASS_COLORS).filter(c => !counts[c])
 
   return (
     <>
@@ -68,7 +76,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ↓↓↓ BARA NEDRÄKNINGEN HÄR – inga raid-kort ↓↓↓ */}
       <NextRaid />
 
       {failed && <p role="alert" style={{ color: '#FF6B6B', marginBottom: '16px' }}>Some content could not be loaded. Try refreshing the page.</p>}
@@ -77,11 +84,51 @@ export default function Home() {
       {!loading && (
         <>
           <div className="card">
-            <h3 style={{ marginBottom: '16px', color: '#FF6B6B' }}>⚔️ Classes</h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {Object.entries(CLASS_COLORS).map(([cls, color]) => (
-                <span key={cls} style={{ color, fontWeight: 'bold', background: 'rgba(30,42,69,0.8)', padding: '4px 12px', borderRadius: '20px' }}>{cls}</span>
-              ))}
+            <h3 style={{ marginBottom: '12px', color: '#FF6B6B' }}>⚔️ Guild Composition</h3>
+            <p style={{ ...muted, marginBottom: '12px' }}>
+              {members.length} raiders • Click a class to see who plays it
+            </p>
+
+            {missing.length > 0 && (
+              <p style={{ color: '#FF6B6B', fontWeight: 'bold', fontSize: '13px', marginBottom: '12px' }}>
+                🔍 We're looking for: {missing.join(', ')}
+              </p>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '8px' }}>
+              {Object.entries(CLASS_COLORS).map(([cls, color]) => {
+                const n = counts[cls] || 0
+                return (
+                  <Link
+                    key={cls}
+                    to={`/roster?class=${cls}`}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '8px 12px',
+                      borderRadius: '20px',
+                      textDecoration: 'none',
+                      fontWeight: 'bold',
+                      background: n > 0 ? 'rgba(30,42,69,0.8)' : 'rgba(255,107,107,0.1)',
+                      border: `1px solid ${n > 0 ? color : '#FF6B6B'}`,
+                      opacity: n > 0 ? 1 : 0.7,
+                      transition: 'transform 0.15s ease'
+                    }}
+                  >
+                    <span style={{ color: n > 0 ? color : '#FF6B6B' }}>{cls}</span>
+                    <span style={{
+                      fontSize: '12px',
+                      color: n > 0 ? '#E6EAF2' : '#FF6B6B',
+                      background: n > 0 ? 'rgba(0,0,0,0.3)' : 'transparent',
+                      padding: '2px 8px',
+                      borderRadius: '10px'
+                    }}>
+                      {n}
+                    </span>
+                  </Link>
+                )
+              })}
             </div>
           </div>
 
