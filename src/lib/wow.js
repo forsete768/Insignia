@@ -6,12 +6,12 @@ export const CLASS_COLORS = {
 
 export const CLASSES = Object.keys(CLASS_COLORS)
 
-export const ROLES = ['Tank', 'Heal', 'DPS']
+export const ROLES = ['Tank', 'Healer', 'DPS']  // ✅ Fixat
 
 // Ikoner för roller
 export const ROLE_ICONS = {
   Tank: '🛡️',
-  Heal: '✨',
+  Healer: '✨',  // ✅ Fixat
   DPS:  '⚔️'
 }
 
