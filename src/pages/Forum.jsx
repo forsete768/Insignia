@@ -1,341 +1,239 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../supabaseClient'
 
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024   // 10 MB
-const MAX_VIDEO_SIZE = 50 * 1024 * 1024   // 50 MB
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-const VIDEO_TYPES = ['video/mp4', 'video/webm']
+const MB = 1024 * 1024
+const YT_EMBED = 'https://www.youtube.com/embed/'
+const YT_REGEX = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i
+
+const inputStyle = { padding: '10px', borderRadius: '6px', border: '1px solid #1E2A45', background: 'rgba(10,14,26,0.88)', color: 'white', width: '100%', fontFamily: 'Lora, serif' }
+const columnStyle = { display: 'flex', flexDirection: 'column', gap: '12px' }
+
+const isValidFile = f =>
+  (f.type.startsWith('image/') && f.size <= 10 * MB) ||
+  (f.type.startsWith('video/') && f.size <= 50 * MB)
+
+const parseYoutubeLinks = text =>
+  text.split('\n')
+    .map(line => line.trim().match(YT_REGEX))
+    .filter(Boolean)
+    .map(match => ({ url: YT_EMBED + match[1], type: 'youtube' }))
+
+// Hanterar både text- och jsonb-kolumner, kraschar inte på trasig data
+const parseMedia = value => {
+  try {
+    const media = typeof value === 'string' ? JSON.parse(value) : value
+    return Array.isArray(media) ? media.filter(m => m?.url?.startsWith('https://') && m.type) : []
+  } catch {
+    return []
+  }
+}
+
+const uploadFiles = async files => {
+  const media = []
+  for (const file of files) {
+    const path = `forum-media/${crypto.randomUUID()}.${file.name.split('.').pop()}`
+    const { error } = await supabase.storage.from('forum-media').upload(path, file)
+    if (error) throw new Error(`Could not upload ${file.name}: ${error.message}`)
+    const { data } = supabase.storage.from('forum-media').getPublicUrl(path)
+    media.push({ url: data.publicUrl, type: file.type })
+  }
+  return media
+}
+
+const buildMedia = async (files, youtube) => {
+  const media = [...(await uploadFiles(files)), ...parseYoutubeLinks(youtube)]
+  return media.length ? JSON.stringify(media) : null
+}
+
+function Media({ value }) {
+  const media = parseMedia(value)
+  if (!media.length) return null
+  return (
+    <div style={{ ...columnStyle, marginTop: '12px' }}>
+      {media.map(m => {
+        if (m.type === 'youtube') {
+          if (!m.url.startsWith(YT_EMBED)) return null
+          return (
+            <div key={m.url} style={{ aspectRatio: '16/9', maxWidth: '500px' }}>
+              <iframe width="100%" height="100%" src={m.url} title="YouTube video" frameBorder="0" allowFullScreen />
+            </div>
+          )
+        }
+        if (m.type.startsWith('image/')) {
+          return (
+            <a key={m.url} href={m.url} target="_blank" rel="noopener noreferrer">
+              <img src={m.url} alt="Forum attachment" loading="lazy" className="forum-media-img" />
+            </a>
+          )
+        }
+        return <video key={m.url} src={m.url} controls className="forum-media-video" />
+      })}
+    </div>
+  )
+}
+
+// Återanvändbart formulär för både trådar och svar
+function PostForm({ withTitle, categories = [], submitLabel, onSubmit }) {
+  const [title, setTitle] = useState('')
+  const [author, setAuthor] = useState('')
+  const [content, setContent] = useState('')
+  const [categoryId, setCategoryId] = useState('')
+  const [files, setFiles] = useState([])
+  const [youtube, setYoutube] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const fileInput = useRef(null)
+
+  const addFiles = e => {
+    const picked = Array.from(e.target.files)
+    const valid = picked.filter(isValidFile)
+    setFiles(prev => [...prev, ...valid])
+    setError(valid.length < picked.length ? 'Some files were skipped (images max 10 MB, videos max 50 MB).' : '')
+    e.target.value = ''
+  }
+
+  const submit = async e => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await onSubmit({
+        title: title.trim(),
+        author: author.trim() || 'Anonymous',
+        content: content.trim(),
+        categoryId: categoryId || categories[0]?.id,
+        files,
+        youtube
+      })
+      setTitle(''); setAuthor(''); setContent(''); setFiles([]); setYoutube('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} style={columnStyle}>
+      {withTitle && <input placeholder="Title" value={title} onChange={e => setTitle(e.target.value)} required maxLength={120} style={inputStyle} />}
+      <input placeholder="Your name" value={author} onChange={e => setAuthor(e.target.value)} maxLength={40} style={inputStyle} />
+      {withTitle && (
+        <select value={categoryId} onChange={e => setCategoryId(e.target.value)} style={inputStyle}>
+          {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      )}
+      <textarea placeholder="Write here..." value={content} onChange={e => setContent(e.target.value)} required rows="4" style={inputStyle} />
+      
+      <button type="button" onClick={() => fileInput.current?.click()} className="btn ghost" style={{ padding: '8px 14px', fontSize: '12px' }}>📎 Upload Image/Video</button>
+      <input ref={fileInput} type="file" multiple accept="image/*,video/*" onChange={addFiles} style={{ display: 'none' }} />
+      
+      {files.map((f, i) => (
+        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', color: '#8B96B0', fontSize: '13px', background: 'rgba(10,14,26,0.7)', padding: '6px 10px', borderRadius: '6px', border: '1px solid #1E2A45' }}>
+          <span>{f.name}</span>
+          <button type="button" className="btn ghost" style={{ padding: '2px 8px', color: '#FF6B6B' }} onClick={() => setFiles(prev => prev.filter((_, j) => j !== i))}>✕</button>
+        </div>
+      ))}
+      
+      <textarea placeholder="Or paste YouTube links (one per line)..." value={youtube} onChange={e => setYoutube(e.target.value)} rows="2" style={inputStyle} />
+      
+      {error && <div role="alert" style={{ color: '#FF6B6B', fontWeight: 'bold' }}>❌ {error}</div>}
+      <button type="submit" className="btn" disabled={busy}>{busy ? 'Publishing...' : submitLabel}</button>
+    </form>
+  )
+}
 
 export default function Forum() {
   const [threads, setThreads] = useState([])
   const [categories, setCategories] = useState([])
-  const [selectedThread, setSelectedThread] = useState(null)
+  const [selected, setSelected] = useState(null)
   const [replies, setReplies] = useState([])
+  const [error, setError] = useState('')
 
-  const [title, setTitle] = useState('')
-  const [authorName, setAuthorName] = useState('')
-  const [content, setContent] = useState('')
-  const [categoryId, setCategoryId] = useState('')
+  const fetchThreads = async () => {
+    const { data, error } = await supabase.from('forum_threads').select('*').order('created_at', { ascending: false })
+    if (error) setError(error.message)
+    else setThreads(data)
+  }
 
-  const [replyAuthor, setReplyAuthor] = useState('')
-  const [replyContent, setReplyContent] = useState('')
-
-  const [selectedFiles, setSelectedFiles] = useState([])
-  const [youtubeInput, setYoutubeInput] = useState('')
-  const [uploading, setUploading] = useState(false)
-  const fileInputRef = useRef(null)
-
-  const [message, setMessage] = useState('')
+  const fetchReplies = async threadId => {
+    const { data, error } = await supabase.from('forum_replies').select('*').eq('thread_id', threadId).order('created_at')
+    if (error) setError(error.message)
+    else setReplies(data)
+  }
 
   useEffect(() => {
     fetchThreads()
-    fetchCategories()
+    supabase.from('forum_categories').select('*').order('id').then(({ data, error }) => {
+      if (error) setError(error.message)
+      else setCategories(data)
+    })
   }, [])
 
-  useEffect(() => {
-    if (selectedThread) fetchReplies(selectedThread.id)
-  }, [selectedThread])
-
-  const fetchCategories = async () => {
-    const { data } = await supabase.from('forum_categories').select('*').order('id')
-    if (data) {
-      setCategories(data)
-      if (data.length > 0) setCategoryId(data[0].id)
-    }
+  const openThread = thread => {
+    setReplies([])
+    setSelected(thread)
+    fetchReplies(thread.id)
   }
 
-  const fetchThreads = async () => {
-    const { data } = await supabase.from('forum_threads').select('*').order('created_at', { ascending: false })
-    if (data) setThreads(data)
+  const createThread = async ({ title, author, content, categoryId, files, youtube }) => {
+    const media_urls = await buildMedia(files, youtube)
+    const { error } = await supabase.from('forum_threads').insert([{ title, author_name: author, content, category_id: categoryId, media_urls }])
+    if (error) throw error
+    await fetchThreads()
   }
 
-  const fetchReplies = async (threadId) => {
-    const { data } = await supabase.from('forum_replies').select('*').eq('thread_id', threadId).order('created_at', { ascending: true })
-    if (data) setReplies(data)
+  const createReply = async ({ author, content, files, youtube }) => {
+    const media_urls = await buildMedia(files, youtube)
+    const { error } = await supabase.from('forum_replies').insert([{ thread_id: selected.id, author_name: author, content, media_urls }])
+    if (error) throw error
+    await fetchReplies(selected.id)
   }
-
-  const handleFileSelect = (e) => {
-    const files = Array.from(e.target.files)
-    const validFiles = []
-
-    files.forEach(file => {
-      const isImage = IMAGE_TYPES.includes(file.type)
-      const isVideo = VIDEO_TYPES.includes(file.type)
-
-      if (!isImage && !isVideo) {
-        setMessage(`❌ "${file.name}" is not a valid image or video file.`)
-        return
-      }
-      if (isImage && file.size > MAX_IMAGE_SIZE) {
-        setMessage(`❌ "${file.name}" is too large (max 10 MB for images).`)
-        return
-      }
-      if (isVideo && file.size > MAX_VIDEO_SIZE) {
-        setMessage(`❌ "${file.name}" is too large (max 50 MB for videos).`)
-        return
-      }
-      validFiles.push(file)
-    })
-
-    if (validFiles.length > 0) {
-      setSelectedFiles(prev => [...prev, ...validFiles])
-      setMessage('')
-    }
-    e.target.value = ''
-  }
-
-  const removeFile = (index) => {
-    setSelectedFiles(prev => prev.filter((_, i) => i !== index))
-  }
-
-  const parseYoutubeLinks = (text) => {
-    if (!text) return []
-    const links = text.split('\n').map(l => l.trim()).filter(l => l)
-    const ytRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i
-
-    return links.map(link => {
-      const match = link.match(ytRegex)
-      if (match) {
-        return { url: `https://www.youtube.com/embed/${match[1]}`, type: 'youtube' }
-      }
-      return null
-    }).filter(Boolean)
-  }
-
-  const uploadFiles = async () => {
-    if (selectedFiles.length === 0) return []
-    const urls = []
-    for (const file of selectedFiles) {
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`
-      const filePath = `forum-media/${fileName}`
-      const { error } = await supabase.storage.from('forum-media').upload(filePath, file)
-      if (!error) {
-        const { data } = supabase.storage.from('forum-media').getPublicUrl(filePath)
-        urls.push({ url: data.publicUrl, type: file.type })
-      }
-    }
-    return urls
-  }
-
-  const handleSubmitThread = async (e) => {
-    e.preventDefault()
-    setMessage('')
-    setUploading(true)
-
-    const uploadedMedia = selectedFiles.length > 0 ? await uploadFiles() : []
-    const ytMedia = parseYoutubeLinks(youtubeInput)
-    const allMedia = [...uploadedMedia, ...ytMedia]
-
-    const { error } = await supabase.from('forum_threads').insert([{
-      title,
-      author_name: authorName || 'Anonymous',
-      content,
-      category_id: categoryId,
-      media_urls: allMedia.length > 0 ? JSON.stringify(allMedia) : null
-    }])
-
-    if (error) {
-      setMessage('❌ ' + error.message)
-    } else {
-      setMessage('✅ Thread published!')
-      setTitle(''); setAuthorName(''); setContent(''); setSelectedFiles([]); setYoutubeInput('')
-      fetchThreads()
-    }
-    setUploading(false)
-  }
-
-  const handleSubmitReply = async (e) => {
-    e.preventDefault()
-    setMessage('')
-    setUploading(true)
-
-    const uploadedMedia = selectedFiles.length > 0 ? await uploadFiles() : []
-    const ytMedia = parseYoutubeLinks(youtubeInput)
-    const allMedia = [...uploadedMedia, ...ytMedia]
-
-    const { error } = await supabase.from('forum_replies').insert([{
-      thread_id: selectedThread.id,
-      author_name: replyAuthor || 'Anonymous',
-      content: replyContent,
-      media_urls: allMedia.length > 0 ? JSON.stringify(allMedia) : null
-    }])
-
-    if (error) {
-      setMessage('❌ ' + error.message)
-    } else {
-      setMessage('✅ Reply published!')
-      setReplyAuthor(''); setReplyContent(''); setSelectedFiles([]); setYoutubeInput('')
-      fetchReplies(selectedThread.id)
-    }
-    setUploading(false)
-  }
-
-  const parseMedia = (mediaStr) => {
-    if (!mediaStr) return []
-    try { return JSON.parse(mediaStr) } catch { return [] }
-  }
-
-  const renderMedia = (mediaStr) => {
-    const media = parseMedia(mediaStr)
-    if (media.length === 0) return null
-
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
-        {media.map((m, i) => {
-          if (m.type === 'youtube') {
-            return (
-              <div key={i} style={{ borderRadius: '8px', overflow: 'hidden', border: '1px solid #1E2A45', aspectRatio: '16/9', maxWidth: '500px', background: '#000' }}>
-                <iframe width="100%" height="100%" src={m.url} title="YouTube video" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ display: 'block' }}></iframe>
-              </div>
-            )
-          }
-          if (m.type.startsWith('image/')) {
-            return <img key={i} src={m.url} alt="Uploaded image" className="forum-media-img" onClick={() => window.open(m.url, '_blank')} />
-          }
-          if (m.type.startsWith('video/')) {
-            return <video key={i} src={m.url} controls className="forum-media-video" />
-          }
-          return null
-        })}
-      </div>
-    )
-  }
-
-  const formatDate = (dateString) => {
-    if (!dateString) return ''
-    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-  }
-
-  const inputStyle = {
-    padding: '10px',
-    background: 'rgba(10, 14, 26, 0.88)',
-    border: '1px solid #1E2A45',
-    color: 'white',
-    borderRadius: '6px',
-    fontFamily: 'Lora, serif',
-    width: '100%'
-  }
-
-  const UploadArea = () => (
-    <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-        <button type="button" onClick={() => fileInputRef.current?.click()} className="btn ghost" style={{ padding: '8px 14px', fontSize: '12px' }}>
-          📎 Upload image/video (Max 50 MB)
-        </button>
-        <span style={{ fontSize: '12px', color: '#8B96B0' }}>Images max 10 MB · Videos max 50 MB</span>
-      </div>
-      <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" onChange={handleFileSelect} style={{ display: 'none' }} />
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <span style={{ fontSize: '12px', color: '#8B96B0' }}>🎬 Or paste YouTube links (one per line):</span>
-        <textarea
-          placeholder="https://youtube.com/watch?v=...&#10;https://youtu.be/..."
-          value={youtubeInput}
-          onChange={(e) => setYoutubeInput(e.target.value)}
-          rows="2"
-          style={{ ...inputStyle, resize: 'vertical', fontSize: '13px' }}
-        />
-      </div>
-
-      {selectedFiles.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
-          {selectedFiles.map((file, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(10, 14, 26, 0.7)', padding: '6px 10px', borderRadius: '6px', border: '1px solid #1E2A45', fontSize: '13px' }}>
-              <span>{file.type.startsWith('video/') ? '🎬' : '🖼️'} {file.name}</span>
-              <button type="button" onClick={() => removeFile(i)} style={{ background: 'none', border: 'none', color: '#FF6B6B', cursor: 'pointer', fontSize: '16px' }}>×</button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
 
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto' }}>
       <h1 style={{ textAlign: 'center', marginBottom: '32px' }}>💬 Guild Forum</h1>
+      {error && <div role="alert" style={{ color: '#FF6B6B', marginBottom: '20px', fontWeight: 'bold' }}>❌ {error}</div>}
 
-      {message && (
-        <div style={{ padding: '12px', marginBottom: '20px', borderRadius: '6px', background: message.includes('❌') ? 'rgba(255,107,107,0.1)' : 'rgba(62,207,142,0.1)', border: `1px solid ${message.includes('❌') ? '#FF6B6B' : '#3ECF8E'}`, color: message.includes('❌') ? '#FF6B6B' : '#3ECF8E', fontWeight: 'bold' }}>
-          {message}
-        </div>
-      )}
-
-      {/* === NEW THREAD === */}
-      <div className="card" style={{ marginBottom: '32px' }}>
-        <h2 style={{ marginBottom: '16px', color: '#4C8DFF' }}>✍️ Create New Thread</h2>
-        <form onSubmit={handleSubmitThread} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <input type="text" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} required style={inputStyle} />
-          <input type="text" placeholder="Your name" value={authorName} onChange={(e) => setAuthorName(e.target.value)} style={inputStyle} />
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} style={inputStyle}>
-            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <textarea placeholder="Write your thread here..." value={content} onChange={(e) => setContent(e.target.value)} required rows="4" style={{ ...inputStyle, resize: 'vertical' }} />
-          <UploadArea />
-          <button type="submit" className="btn" disabled={uploading}>{uploading ? 'Uploading...' : 'Publish Thread'}</button>
-        </form>
-      </div>
-
-      {/* === THREAD LIST === */}
-      {!selectedThread ? (
-        <div className="card">
-          <h2 style={{ marginBottom: '16px', color: '#FFD700' }}>📜 All Threads</h2>
-          {threads.length === 0 ? (
-            <p className="sub">No threads yet. Be the first to write!</p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {threads.map(t => (
-                <div key={t.id} onClick={() => setSelectedThread(t)} style={{ padding: '16px', background: 'rgba(10, 14, 26, 0.7)', borderRadius: '8px', border: '1px solid #1E2A45', cursor: 'pointer', transition: 'all 0.2s' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                    <strong style={{ color: '#E6EAF2', fontFamily: 'Cinzel, serif', fontSize: '16px' }}>{t.title}</strong>
-                    <span style={{ fontSize: '12px', color: '#8B96B0' }}>{formatDate(t.created_at)}</span>
-                  </div>
-                  <p style={{ fontSize: '14px', color: '#8B96B0', marginTop: '6px' }}>by {t.author_name || 'Anonymous'}</p>
-                  {parseMedia(t.media_urls).length > 0 && <span style={{ fontSize: '12px', color: '#4C8DFF' }}>📎 {parseMedia(t.media_urls).length} media</span>}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      {!selected ? (
+        <>
+          <div className="card" style={{ marginBottom: '32px' }}>
+            <h2 style={{ marginBottom: '16px', color: '#4C8DFF' }}>✍️ Create New Thread</h2>
+            <PostForm withTitle categories={categories} submitLabel="Publish Thread" onSubmit={createThread} />
+          </div>
+          <div className="card">
+            <h2 style={{ marginBottom: '16px', color: '#FFD700' }}>📜 All Threads</h2>
+            {threads.length === 0 && <p style={{ color: '#8B96B0' }}>No threads yet. Be the first!</p>}
+            {threads.map(t => (
+              <button key={t.id} onClick={() => openThread(t)} style={{ ...inputStyle, display: 'block', width: '100%', textAlign: 'left', padding: '16px', marginBottom: '12px', cursor: 'pointer', background: 'rgba(10,14,26,0.7)' }}>
+                <strong style={{ fontFamily: 'Cinzel, serif', color: '#E6EAF2', fontSize: '16px' }}>{t.title}</strong>
+                <p style={{ fontSize: '14px', color: '#8B96B0', marginTop: '6px' }}>by {t.author_name || 'Anonymous'} • {new Date(t.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+              </button>
+            ))}
+          </div>
+        </>
       ) : (
         <>
-          {/* === SINGLE THREAD === */}
           <div className="card" style={{ marginBottom: '24px' }}>
-            <button onClick={() => setSelectedThread(null)} className="btn ghost" style={{ marginBottom: '16px', padding: '6px 12px', fontSize: '12px' }}>← Back to all threads</button>
-            <h2 style={{ marginBottom: '8px' }}>{selectedThread.title}</h2>
-            <p style={{ fontSize: '13px', color: '#8B96B0', marginBottom: '12px' }}>by <strong style={{ color: '#E6EAF2' }}>{selectedThread.author_name || 'Anonymous'}</strong> • {formatDate(selectedThread.created_at)}</p>
-            <p style={{ color: '#B8C2D9', lineHeight: '1.7', whiteSpace: 'pre-wrap' }}>{selectedThread.content}</p>
-            {renderMedia(selectedThread.media_urls)}
+            <button onClick={() => setSelected(null)} className="btn ghost" style={{ marginBottom: '16px', padding: '6px 12px', fontSize: '12px' }}>← Back to all threads</button>
+            <h2>{selected.title}</h2>
+            <p style={{ color: '#8B96B0', marginBottom: '12px', fontSize: '13px' }}>by {selected.author_name} • {new Date(selected.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+            <p style={{ color: '#B8C2D9', whiteSpace: 'pre-wrap', lineHeight: '1.7' }}>{selected.content}</p>
+            <Media value={selected.media_urls} />
           </div>
-
-          {/* === REPLIES === */}
           <div className="card" style={{ marginBottom: '24px' }}>
-            <h3 style={{ marginBottom: '16px', color: '#9C27B0' }}>💬 Replies ({replies.length})</h3>
-            {replies.length === 0 ? (<p className="sub">No replies yet.</p>) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {replies.map(r => (
-                  <div key={r.id} style={{ padding: '12px', background: 'rgba(10, 14, 26, 0.6)', borderRadius: '6px', border: '1px solid #1E2A45' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#8B96B0', marginBottom: '6px' }}>
-                      <strong style={{ color: '#4C8DFF' }}>{r.author_name || 'Anonymous'}</strong>
-                      <span>{formatDate(r.created_at)}</span>
-                    </div>
-                    <p style={{ color: '#B8C2D9', whiteSpace: 'pre-wrap' }}>{r.content}</p>
-                    {renderMedia(r.media_urls)}
-                  </div>
-                ))}
+            <h3 style={{ color: '#9C27B0', marginBottom: '16px' }}>💬 Replies ({replies.length})</h3>
+            {replies.length === 0 && <p style={{ color: '#8B96B0' }}>No replies yet.</p>}
+            {replies.map(r => (
+              <div key={r.id} style={{ padding: '12px', background: 'rgba(10,14,26,0.6)', borderRadius: '6px', marginBottom: '12px', border: '1px solid #1E2A45' }}>
+                <strong style={{ color: '#4C8DFF' }}>{r.author_name}</strong>
+                <p style={{ color: '#B8C2D9', whiteSpace: 'pre-wrap', marginTop: '6px' }}>{r.content}</p>
+                <Media value={r.media_urls} />
               </div>
-            )}
+            ))}
           </div>
-
-          {/* === NEW REPLY === */}
           <div className="card">
-            <h3 style={{ marginBottom: '16px', color: '#4C8DFF' }}>✍️ Write a Reply</h3>
-            <form onSubmit={handleSubmitReply} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <input type="text" placeholder="Your name" value={replyAuthor} onChange={(e) => setReplyAuthor(e.target.value)} style={inputStyle} />
-              <textarea placeholder="Your reply..." value={replyContent} onChange={(e) => setReplyContent(e.target.value)} required rows="3" style={{ ...inputStyle, resize: 'vertical' }} />
-              <UploadArea />
-              <button type="submit" className="btn" disabled={uploading}>{uploading ? 'Uploading...' : 'Publish Reply'}</button>
-            </form>
+            <h3 style={{ color: '#4C8DFF', marginBottom: '16px' }}>✍️ Write a Reply</h3>
+            <PostForm key={selected.id} submitLabel="Publish Reply" onSubmit={createReply} />
           </div>
         </>
       )}
