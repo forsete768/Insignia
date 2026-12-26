@@ -84,6 +84,7 @@ export default function Admin() {
   const [guide, setGuide] = useState({ title: '', wow_class: 'Warrior', content: '' })
   const [member, setMember] = useState({ character_name: '', wow_class: 'Warrior', wow_spec: 'Arms', role: 'DPS' })
   const [loot, setLoot] = useState({ item_name: '', character_name: '', character_class: 'Warrior', raid_name: '' })
+  const [needs, setNeeds] = useState([])
 
   const load = async (query, setter) => {
     const { data, error } = await query
@@ -97,12 +98,12 @@ export default function Admin() {
     return !error
   }
 
-  // ✅ FIXAT: select('*') istället för select('<em>') / select('</em>')
   const fetchApplications = () => load(supabase.from('applications').select('*').order('created_at', { ascending: false }), setApplications)
   const fetchProfiles = () => load(supabase.from('profiles').select('id, email, role').order('created_at', { ascending: false }), setProfiles)
   const fetchRaids = () => load(supabase.from('raids').select('*').order('raid_date'), setRaids)
   const fetchProgress = () => load(supabase.from('raid_progress').select('*').eq('raid_name', progressRaid).order('boss_order'), setProgress)
   const fetchSignups = () => load(supabase.from('raid_signups').select('*').eq('raid_id', signupRaid).order('created_at'), setSignups)
+  const fetchNeeds = () => load(supabase.from('guild_needs').select('*').order('wow_class'), setNeeds)
 
   useEffect(() => {
     const checkAccess = async () => {
@@ -112,7 +113,7 @@ export default function Admin() {
         const { data } = await supabase.from('profiles').select('role').eq('id', user.id).single()
         if (data?.role === 'officer' || data?.role === 'leader') {
           setIsOfficer(true)
-          fetchApplications(); fetchProfiles(); fetchRaids()
+          fetchApplications(); fetchProfiles(); fetchRaids(); fetchNeeds()
         }
       }
       setChecking(false)
@@ -134,7 +135,7 @@ export default function Admin() {
     if (!window.confirm('Delete this raid?')) return
     if (await run(supabase.from('raids').delete().eq('id', id), 'Raid deleted!')) {
       if (String(id) === signupRaid) setSignupRaid('')
-      if (editingRaid?.id === id) setEditingRaid(null)
+      if (editingRaid && editingRaid.id === id) setEditingRaid(null)
       fetchRaids()
     }
   }
@@ -150,14 +151,21 @@ export default function Admin() {
 
   const decide = async (id, status) => {
     if (status === 'rejected' && !window.confirm('Reject this application?')) return
-    if (await run(supabase.from('applications').update({ status }).eq('id', id), `Application ${status}!`)) fetchApplications()
+    if (await run(supabase.from('applications').update({ status }).eq('id', id), 'Application ' + status + '!')) fetchApplications()
   }
 
   const toggleOfficer = async profile => {
     if (profile.role === 'leader' || profile.id === user.id) return
     const role = profile.role === 'officer' ? 'member' : 'officer'
-    if (!window.confirm(`Change ${profile.email} to ${role}?`)) return
-    if (await run(supabase.from('profiles').update({ role }).eq('id', profile.id), `Role updated to ${role}!`)) fetchProfiles()
+    if (!window.confirm('Change ' + profile.email + ' to ' + role + '?')) return
+    if (await run(supabase.from('profiles').update({ role }).eq('id', profile.id), 'Role updated to ' + role + '!')) fetchProfiles()
+  }
+
+  // ✅ NY: Toggla en klass i guild_needs
+  const toggleNeed = async (cls, currentlyNeeded) => {
+    const { error } = await supabase.from('guild_needs').update({ needed: !currentlyNeeded }).eq('wow_class', cls)
+    if (error) setMessage('❌ ' + error.message)
+    else fetchNeeds()
   }
 
   if (checking) return <p className="sub" style={{ textAlign: 'center' }}>Loading...</p>
@@ -231,7 +239,7 @@ export default function Admin() {
             <div key={raid.id} style={{ ...box, ...row }}>
               <div>
                 <strong>{raid.name}</strong>
-                <div style={muted}>📅 {formatDateTime(raid.raid_date)} • 👥 {raid.size}-man • <span style={{ color: raid.status === 'open' ? '#3ECF8E' : '#FF6B6B' }}>{raid.status?.toUpperCase()}</span></div>
+                <div style={muted}>📅 {formatDateTime(raid.raid_date)} • 👥 {raid.size}-man • <span style={{ color: raid.status === 'open' ? '#3ECF8E' : '#FF6B6B' }}>{raid.status ? raid.status.toUpperCase() : ''}</span></div>
               </div>
               <div style={row}>
                 <button className="btn ghost" style={small} onClick={() => { setNewRaid(null); setEditingRaid(raid) }}>✏️ Edit</button>
@@ -259,7 +267,7 @@ export default function Admin() {
               <div key={s.id} style={{ ...box, ...row, borderColor: CLASS_COLORS[s.wow_class] || '#1E2A45' }}>
                 <div>
                   <strong style={{ color: CLASS_COLORS[s.wow_class] }}>{s.character_name}</strong>
-                  <div style={muted}>{s.wow_class}{s.wow_spec && ` • ${s.wow_spec}`} • <span style={{ color: ROLE_COLORS[s.role] }}>{s.role}</span>{s.note && ` — ${s.note}`}</div>
+                  <div style={muted}>{s.wow_class}{s.wow_spec && ' • ' + s.wow_spec} • <span style={{ color: ROLE_COLORS[s.role] }}>{s.role}</span>{s.note && ' — ' + s.note}</div>
                   <div style={muted}>Signed up: {formatDateTime(s.created_at)}</div>
                 </div>
                 <button className="btn" style={{ ...small, background: '#FF6B6B' }} onClick={() => removeSignup(s.id)}>× Remove</button>
@@ -272,7 +280,7 @@ export default function Admin() {
       <Section title="👥 Add Existing Guild Member" color="#3ECF8E">
         <form style={column} onSubmit={e => submit(e,
           supabase.from('applications').insert([{ ...member, experience: 'Existing guild member', availability: 'Active', why_us: 'Added by officer', status: 'approved' }]),
-          `${member.character_name} added to Roster!`,
+          member.character_name + ' added to Roster!',
           () => { setMember({ ...member, character_name: '' }); fetchApplications() })}>
           <input placeholder="Character name" value={member.character_name} onChange={e => setMember({ ...member, character_name: e.target.value })} required />
           <div style={columns}>
@@ -337,6 +345,41 @@ export default function Admin() {
             </div>
           ))}
         </div>
+      </Section>
+
+      {/* ✅ NY SEKTION: Guild Needs */}
+      <Section title="🔍 Guild Needs (shown on Home)" color="#FF6B6B">
+        <p className="sub" style={{ marginBottom: '16px' }}>
+          Click a class to toggle whether you're recruiting for it. This is shown on the Home page as "We're looking for: ...".
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '10px' }}>
+          {needs.map(n => {
+            const color = CLASS_COLORS[n.wow_class] || '#8B96B0'
+            return (
+              <button
+                key={n.wow_class}
+                type="button"
+                onClick={() => toggleNeed(n.wow_class, n.needed)}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  border: `2px solid ${n.needed ? '#FF6B6B' : color}`,
+                  background: n.needed ? 'rgba(255,107,107,0.15)' : 'rgba(10,14,26,0.7)',
+                  color: n.needed ? '#FF6B6B' : color,
+                  fontWeight: 'bold',
+                  fontFamily: 'Cinzel, serif',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                {n.needed ? '🔍 ' : ''}{n.wow_class}
+              </button>
+            )
+          })}
+        </div>
+        <p className="sub" style={{ marginTop: '12px' }}>
+          Currently recruiting: <strong style={{ color: '#FF6B6B' }}>{needs.filter(n => n.needed).map(n => n.wow_class).join(', ') || 'none'}</strong>
+        </p>
       </Section>
     </div>
   )

@@ -29,7 +29,7 @@ function ActivityList({ title, color, to, items, empty, renderItem }) {
 }
 
 export default function Home() {
-  const [data, setData] = useState({ news: [], guides: [], threads: [], members: [] })
+  const [data, setData] = useState({ news: [], guides: [], threads: [], members: [], needs: [] })
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
 
@@ -40,10 +40,11 @@ export default function Home() {
           latest('news'),
           latest('guides'),
           latest('forum_threads'),
-          supabase.from('applications').select('wow_class').eq('status', 'approved')
+          supabase.from('applications').select('wow_class').eq('status', 'approved'),
+          supabase.from('guild_needs').select('*').eq('needed', true).order('wow_class')
         ])
-        const [news, guides, threads, roster] = results.map(r => r.data ?? [])
-        setData({ news, guides, threads, members: roster })
+        const [news, guides, threads, roster, needs] = results.map(r => r.data ?? [])
+        setData({ news, guides, threads, members: roster, needs })
         setFailed(results.some(r => r.error))
       } catch {
         setFailed(true)
@@ -54,14 +55,14 @@ export default function Home() {
     load()
   }, [])
 
-  const { news, guides, threads, members } = data
+  const { news, guides, threads, members, needs } = data
 
   // Räkna medlemmar per klass
   const counts = members.reduce((acc, m) => {
     acc[m.wow_class] = (acc[m.wow_class] || 0) + 1
     return acc
   }, {})
-  const missing = Object.keys(CLASS_COLORS).filter(c => !counts[c])
+  const neededClasses = needs.map(n => n.wow_class)
 
   return (
     <>
@@ -89,15 +90,16 @@ export default function Home() {
               {members.length} raiders • Click a class to see who plays it
             </p>
 
-            {missing.length > 0 && (
+            {neededClasses.length > 0 && (
               <p style={{ color: '#FF6B6B', fontWeight: 'bold', fontSize: '13px', marginBottom: '12px' }}>
-                🔍 We're looking for: {missing.join(', ')}
+                🔍 We're looking for: {neededClasses.join(', ')}
               </p>
             )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '8px' }}>
               {Object.entries(CLASS_COLORS).map(([cls, color]) => {
                 const n = counts[cls] || 0
+                const isNeeded = neededClasses.includes(cls)
                 return (
                   <Link
                     key={cls}
@@ -110,13 +112,15 @@ export default function Home() {
                       borderRadius: '20px',
                       textDecoration: 'none',
                       fontWeight: 'bold',
-                      background: n > 0 ? 'rgba(30,42,69,0.8)' : 'rgba(255,107,107,0.1)',
-                      border: `1px solid ${n > 0 ? color : '#FF6B6B'}`,
+                      background: isNeeded ? 'rgba(255,107,107,0.1)' : 'rgba(30,42,69,0.8)',
+                      border: `1px solid ${isNeeded ? '#FF6B6B' : color}`,
                       opacity: n > 0 ? 1 : 0.7,
                       transition: 'transform 0.15s ease'
                     }}
                   >
-                    <span style={{ color: n > 0 ? color : '#FF6B6B' }}>{cls}</span>
+                    <span style={{ color: isNeeded ? '#FF6B6B' : color }}>
+                      {isNeeded ? '🔍 ' : ''}{cls}
+                    </span>
                     <span style={{
                       fontSize: '12px',
                       color: n > 0 ? '#E6EAF2' : '#FF6B6B',
