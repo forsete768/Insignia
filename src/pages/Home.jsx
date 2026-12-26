@@ -9,7 +9,7 @@ const muted = { color: '#8B96B0', fontSize: '12px' }
 const formatDate = (value, options = { month: 'short', day: 'numeric' }) => {
   if (!value) return ''
   const date = new Date(value.length === 10 ? `${value}T00:00` : value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-US', options)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('en-US', options)
 }
 
 const latest = table =>
@@ -59,14 +59,23 @@ export default function Home() {
 
   return (
     <>
-      <div className="card" style={{ textAlign: 'center', padding: '56px 24px', marginBottom: '24px' }}>
-        <h1 className="hero-title">Insignia</h1>
-        <p className="sub" style={{ fontSize: '18px', marginBottom: '8px' }}>A guild for serious raiders in WoW Forever.</p>
-        <p style={{ color: '#4C8DFF', fontStyle: 'italic', marginBottom: '32px' }}>United through honor. Built by community.</p>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <Link to="/apply" className="btn">Apply for Membership</Link>
-          <Link to="/join" className="btn" style={{ background: '#3ECF8E' }}>Already in Guild? Join Here</Link>
-          <a href="https://discord.gg/4T9A5EqQb" target="_blank" rel="noopener noreferrer" className="btn discord-btn">Join our Discord</a>
+      <div className="card" style={{ textAlign: 'center', padding: '56px 24px', marginBottom: '24px', position: 'relative' }}>
+        <div className="hero-embers">
+          <div className="ember"></div>
+          <div className="ember"></div>
+          <div className="ember"></div>
+          <div className="ember"></div>
+          <div className="ember"></div>
+        </div>
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <h1 className="hero-title">Insignia</h1>
+          <p className="sub" style={{ fontSize: '18px', marginBottom: '8px' }}>A guild for serious raiders in WoW Forever.</p>
+          <p style={{ color: '#4C8DFF', fontStyle: 'italic', marginBottom: '32px' }}>United through honor. Built by community.</p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <Link to="/apply" className="btn">Apply for Membership</Link>
+            <Link to="/join" className="btn" style={{ background: '#3ECF8E' }}>Already in Guild? Join Here</Link>
+            <a href="https://discord.gg/4T9A5EqQb" target="_blank" rel="noopener noreferrer" className="btn discord-btn">Join our Discord</a>
+          </div>
         </div>
       </div>
 
@@ -80,8 +89,10 @@ export default function Home() {
               <h3 style={{ marginBottom: '16px', color: '#4C8DFF' }}>🗓️ Upcoming Raids</h3>
               {raids.length === 0 ? <p className="sub">No upcoming raids scheduled yet.</p> : raids.map(raid => (
                 <div key={raid.id} style={{ padding: '12px', background: 'rgba(10,14,26,0.7)', borderRadius: '8px', marginBottom: '12px', border: '1px solid #1E2A45' }}>
-                  <div style={{ fontWeight: 'bold', color: '#E6EAF2' }}>{raid.name}</div>
-                  <div style={muted}>{formatDate(raid.raid_date, { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+                  <div style={{ fontWeight: 'bold', color: '#E6EAF2', fontFamily: 'Cinzel, serif' }}>{raid.name}</div>
+                  <div style={muted}>
+                    {formatDate(raid.raid_date, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </div>
                 </div>
               ))}
             </div>
