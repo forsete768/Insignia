@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../lib/supabaseClient'
 
 const MB = 1024 * 1024
 const YT_EMBED = 'https://www.youtube.com/embed/'
@@ -18,7 +18,6 @@ const parseYoutubeLinks = text =>
     .filter(Boolean)
     .map(match => ({ url: YT_EMBED + match[1], type: 'youtube' }))
 
-// Hanterar både text- och jsonb-kolumner, kraschar inte på trasig data
 const parseMedia = value => {
   try {
     const media = typeof value === 'string' ? JSON.parse(value) : value
@@ -72,7 +71,6 @@ function Media({ value }) {
   )
 }
 
-// Återanvändbart formulär för både trådar och svar
 function PostForm({ withTitle, categories = [], submitLabel, onSubmit }) {
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
@@ -123,19 +121,15 @@ function PostForm({ withTitle, categories = [], submitLabel, onSubmit }) {
         </select>
       )}
       <textarea placeholder="Write here..." value={content} onChange={e => setContent(e.target.value)} required rows="4" style={inputStyle} />
-      
       <button type="button" onClick={() => fileInput.current?.click()} className="btn ghost" style={{ padding: '8px 14px', fontSize: '12px' }}>📎 Upload Image/Video</button>
       <input ref={fileInput} type="file" multiple accept="image/*,video/*" onChange={addFiles} style={{ display: 'none' }} />
-      
       {files.map((f, i) => (
         <div key={i} style={{ display: 'flex', justifyContent: 'space-between', color: '#8B96B0', fontSize: '13px', background: 'rgba(10,14,26,0.7)', padding: '6px 10px', borderRadius: '6px', border: '1px solid #1E2A45' }}>
           <span>{f.name}</span>
           <button type="button" className="btn ghost" style={{ padding: '2px 8px', color: '#FF6B6B' }} onClick={() => setFiles(prev => prev.filter((_, j) => j !== i))}>✕</button>
         </div>
       ))}
-      
       <textarea placeholder="Or paste YouTube links (one per line)..." value={youtube} onChange={e => setYoutube(e.target.value)} rows="2" style={inputStyle} />
-      
       {error && <div role="alert" style={{ color: '#FF6B6B', fontWeight: 'bold' }}>❌ {error}</div>}
       <button type="submit" className="btn" disabled={busy}>{busy ? 'Publishing...' : submitLabel}</button>
     </form>

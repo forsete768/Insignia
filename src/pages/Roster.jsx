@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../lib/supabaseClient'
 import { CLASS_COLORS, ROLE_ICONS } from '../lib/wow'
 
 const ROLES = ['Tank', 'Healer', 'DPS']
@@ -19,7 +19,7 @@ export default function Roster() {
       try {
         const [roster, recent] = await Promise.all([
           supabase.from('applications')
-            .select('id, character_name, wow_class, wow_spec, role') // hämta inte hela ansökan
+            .select('id, character_name, wow_class, wow_spec, role')
             .eq('status', 'approved')
             .order('character_name'),
           supabase.from('loot').select('*').order('created_at', { ascending: false }).limit(5)
