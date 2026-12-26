@@ -3,16 +3,16 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 
 const ROLES = [
-  { role: 'Tank', label: '🛡️ Tanks', color: '#3ECF8E' },
-  { role: 'Healer', label: '✨ Healers', color: '#FFD700' },
-  { role: 'DPS', label: '⚔️ DPS', color: '#FF6B6B' }
+  { role: 'Tank', label: '🛡️', color: '#3ECF8E' },
+  { role: 'Healer', label: '✨', color: '#FFD700' },
+  { role: 'DPS', label: '⚔️', color: '#FF6B6B' }
 ]
 
 const timeLeft = ms => [
-  ['Days', Math.floor(ms / 86400000)],
-  ['Hours', Math.floor(ms / 3600000) % 24],
-  ['Min', Math.floor(ms / 60000) % 60],
-  ['Sec', Math.floor(ms / 1000) % 60]
+  ['D', Math.floor(ms / 86400000)],
+  ['H', Math.floor(ms / 3600000) % 24],
+  ['M', Math.floor(ms / 60000) % 60],
+  ['S', Math.floor(ms / 1000) % 60]
 ]
 
 export default function NextRaid() {
@@ -56,27 +56,27 @@ export default function NextRaid() {
   if (!raid || left <= 0) return null
 
   return (
-    <div style={{ textAlign: 'center', padding: '24px 16px', marginBottom: '24px', background: 'rgba(10,14,26,0.75)', border: '1px solid #1E2A45', borderRadius: '12px' }}>
-      <p style={{ color: '#8B96B0', textTransform: 'uppercase', letterSpacing: '3px', fontSize: '12px' }}>⏰ Next Raid</p>
-      <h2 style={{ color: '#FFD700', fontFamily: 'Cinzel, serif' }}>{raid.name}</h2>
-      <p style={{ color: '#B8C2D9' }}>
-        {new Date(raid.raid_date).toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+    <div style={{ textAlign: 'center', padding: '14px 12px', marginBottom: '20px', background: 'rgba(10,14,26,0.75)', border: '1px solid #1E2A45', borderRadius: '10px' }}>
+      <p style={{ color: '#8B96B0', textTransform: 'uppercase', letterSpacing: '2px', fontSize: '10px', margin: '0 0 4px' }}>⏰ Next Raid</p>
+      <h2 style={{ color: '#FFD700', fontFamily: 'Cinzel, serif', fontSize: '20px', margin: '0 0 4px' }}>{raid.name}</h2>
+      <p style={{ color: '#B8C2D9', fontSize: '13px', margin: '0 0 10px' }}>
+        {new Date(raid.raid_date).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
       </p>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', margin: '16px 0' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', margin: '0 0 10px' }}>
         {timeLeft(left).map(([unit, value]) => (
-          <div key={unit}>
-            <div style={{ fontFamily: 'Cinzel', fontSize: '36px', fontVariantNumeric: 'tabular-nums' }}>{String(value).padStart(2, '0')}</div>
-            <div style={{ color: '#8B96B0', fontSize: '12px' }}>{unit}</div>
+          <div key={unit} style={{ minWidth: '36px' }}>
+            <div style={{ fontFamily: 'Cinzel', fontSize: '24px', fontVariantNumeric: 'tabular-nums', lineHeight: '1' }}>{String(value).padStart(2, '0')}</div>
+            <div style={{ color: '#8B96B0', fontSize: '10px', textTransform: 'uppercase' }}>{unit}</div>
           </div>
         ))}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '16px', fontWeight: 'bold' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '12px', fontWeight: 'bold', fontSize: '13px' }}>
         {ROLES.map(r => (
-          <span key={r.role} style={{ color: r.color }}>{r.label}: {signups.filter(s => s.role === r.role).length}</span>
+          <span key={r.role} style={{ color: r.color }}>{r.label} {signups.filter(s => s.role === r.role).length}</span>
         ))}
         <span style={{ color: '#4C8DFF' }}>👥 {signups.length}{raid.size ? ` / ${raid.size}` : ''}</span>
+        <Link to="/raids" style={{ color: '#3ECF8E', textDecoration: 'underline', fontSize: '13px' }}>Sign up →</Link>
       </div>
-      <Link to="/raids" className="btn">Sign up</Link>
     </div>
   )
 }
