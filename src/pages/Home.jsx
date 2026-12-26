@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../lib/supabaseClient'
 import { CLASS_COLORS } from '../lib/wow'
 import NextRaid from '../components/NextRaid'
 
@@ -29,20 +29,22 @@ function ActivityList({ title, color, to, items, empty, renderItem }) {
 }
 
 export default function Home() {
-  const [data, setData] = useState({ news: [], guides: [], threads: [] })
+  const [data, setData] = useState({ news: [], raids: [], guides: [], threads: [] })
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const load = async () => {
+      const today = new Date().toLocaleDateString('sv-SE')
       try {
         const results = await Promise.all([
           latest('news'),
+          supabase.from('raids').select('*').eq('status', 'open').gte('raid_date', today).order('raid_date').limit(3),
           latest('guides'),
           latest('forum_threads')
         ])
-        const [news, guides, threads] = results.map(r => r.data ?? [])
-        setData({ news, guides, threads })
+        const [news, raids, guides, threads] = results.map(r => r.data ?? [])
+        setData({ news, raids, guides, threads })
         setFailed(results.some(r => r.error))
       } catch {
         setFailed(true)
@@ -53,27 +55,18 @@ export default function Home() {
     load()
   }, [])
 
-  const { news, guides, threads } = data
+  const { news, raids, guides, threads } = data
 
   return (
     <>
-      <div className="card" style={{ textAlign: 'center', padding: '56px 24px', marginBottom: '24px', position: 'relative' }}>
-        <div className="hero-embers">
-          <div className="ember"></div>
-          <div className="ember"></div>
-          <div className="ember"></div>
-          <div className="ember"></div>
-          <div className="ember"></div>
-        </div>
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <h1 className="hero-title">Insignia</h1>
-          <p className="sub" style={{ fontSize: '18px', marginBottom: '8px' }}>A guild for serious raiders in WoW Forever.</p>
-          <p style={{ color: '#4C8DFF', fontStyle: 'italic', marginBottom: '32px' }}>United through honor. Built by community.</p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <Link to="/apply" className="btn">Apply for Membership</Link>
-            <Link to="/join" className="btn" style={{ background: '#3ECF8E' }}>Already in Guild? Join Here</Link>
-            <a href="https://discord.gg/4T9A5EqQb" target="_blank" rel="noopener noreferrer" className="btn discord-btn">Join our Discord</a>
-          </div>
+      <div className="card" style={{ textAlign: 'center', padding: '56px 24px', marginBottom: '24px' }}>
+        <h1 className="hero-title">Insignia</h1>
+        <p className="sub" style={{ fontSize: '18px', marginBottom: '8px' }}>A guild for serious raiders in WoW Forever.</p>
+        <p style={{ color: '#4C8DFF', fontStyle: 'italic', marginBottom: '32px' }}>United through honor. Built by community.</p>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <Link to="/apply" className="btn">Apply for Membership</Link>
+          <Link to="/join" className="btn" style={{ background: '#3ECF8E' }}>Already in Guild? Join Here</Link>
+          <a href="https://discord.gg/4T9A5EqQb" target="_blank" rel="noopener noreferrer" className="btn discord-btn">Join our Discord</a>
         </div>
       </div>
 
@@ -84,12 +77,23 @@ export default function Home() {
 
       {!loading && (
         <>
-          <div className="card">
-            <h3 style={{ marginBottom: '16px', color: '#FF6B6B' }}>⚔️ Classes</h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {Object.entries(CLASS_COLORS).map(([cls, color]) => (
-                <span key={cls} style={{ color, fontWeight: 'bold', background: 'rgba(30,42,69,0.8)', padding: '4px 12px', borderRadius: '20px' }}>{cls}</span>
+          <div className="grid grid-2" style={{ marginBottom: '24px' }}>
+            <div className="card">
+              <h3 style={{ marginBottom: '16px', color: '#4C8DFF' }}>🗓️ Upcoming Raids</h3>
+              {raids.length === 0 ? <p className="sub">No upcoming raids scheduled yet.</p> : raids.map(raid => (
+                <div key={raid.id} style={{ padding: '12px', background: 'rgba(10,14,26,0.7)', borderRadius: '8px', marginBottom: '12px', border: '1px solid #1E2A45' }}>
+                  <div style={{ fontWeight: 'bold', color: '#E6EAF2' }}>{raid.name}</div>
+                  <div style={muted}>{formatDate(raid.raid_date, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+                </div>
               ))}
+            </div>
+            <div className="card">
+              <h3 style={{ marginBottom: '16px', color: '#FF6B6B' }}>⚔️ Classes</h3>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {Object.entries(CLASS_COLORS).map(([cls, color]) => (
+                  <span key={cls} style={{ color, fontWeight: 'bold', background: 'rgba(30,42,69,0.8)', padding: '4px 12px', borderRadius: '20px' }}>{cls}</span>
+                ))}
+              </div>
             </div>
           </div>
 

@@ -1,122 +1,82 @@
 import { useState } from 'react'
-import { supabase } from '../supabaseClient'
 import { useNavigate } from 'react-router-dom'
-import { CLASSES, SPECS, ROLES } from '../lib/wow'
-
-// 🔒 ÄNDRA DENNA KOD TILL EN HEMLIG CODE GUILDLEDAREN BESTÄMMER!
-// Dela den INTE offentligt – bara till nya officerare via DM i Discord
-const OFFICER_CODE = 'INSIGNIA-2026'
+import { supabase } from '../lib/supabaseClient'
 
 export default function Login() {
+  const navigate = useNavigate()
   const [isLogin, setIsLogin] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [officerCode, setOfficerCode] = useState('')
-
   const [charName, setCharName] = useState('')
   const [charClass, setCharClass] = useState('Warrior')
-  const [charSpec, setCharSpec] = useState('Arms')
-  const [charRole, setCharRole] = useState('DPS')
-
   const [message, setMessage] = useState('')
-  const navigate = useNavigate()
+  const [loading, setLoading] = useState(false)
 
-  const handleClassChange = (e) => {
-    const newClass = e.target.value
-    setCharClass(newClass)
-    setCharSpec(SPECS[newClass][0])
-  }
+  const CLASSES = ['Warrior', 'Paladin', 'Hunter', 'Rogue', 'Priest', 'Shaman', 'Mage', 'Warlock', 'Druid']
+  const CORRECT_OFFICER_CODE = 'INSIGNIA2024'
 
-  const handleSubmit = async (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault()
     setMessage('')
-
-    if (isLogin) {
-      // === LOGIN: Bara email + lösenord ===
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) {
-        setMessage('❌ ' + error.message)
-      } else {
-        navigate('/admin')
-      }
-    } else {
-      // === SIGNUP: Kräver Guild Code ===
-      if (officerCode.trim().toUpperCase() !== OFFICER_CODE) {
-        setMessage('❌ Invalid officer code. Ask the guild leader in Discord!')
-        return
-      }
-
-      const { data, error } = await supabase.auth.signUp({ email, password })
-
-      if (error) {
-        setMessage('❌ ' + error.message)
-      } else {
-        if (data.user) {
-          // Profilen skapas automatiskt av databas-triggern (role = 'officer')
-
-          // Lägg till dem direkt i Rostern som godkända
-          const { error: rosterError } = await supabase.from('applications').insert([{
-            character_name: charName,
-            wow_class: charClass,
-            wow_spec: charSpec,
-            role: charRole,
-            experience: 'Guild Officer/Leader',
-            availability: 'Active',
-            why_us: 'Registered via Officer Login',
-            status: 'approved'
-          }])
-
-          if (rosterError) {
-            setMessage('✅ Account created! (Could not auto-add to Roster – ask an officer to add you manually).')
-          } else {
-            setMessage('✅ Account created! You are now in the Roster and can access Admin.')
-          }
-
-          setIsLogin(true)
-          setOfficerCode('')
-        }
-      }
-    }
+    setLoading(true)
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) setMessage('❌ ' + error.message)
+    else navigate('/admin')
+    setLoading(false)
   }
 
-  const inputStyle = {
-    padding: '10px',
-    background: 'rgba(10, 14, 26, 0.88)',
-    border: '1px solid #1E2A45',
-    color: 'white',
-    borderRadius: '6px',
-    fontFamily: 'Lora, serif',
-    width: '100%'
+  const handleRegister = async (e) => {
+    e.preventDefault()
+    setMessage('')
+    if (officerCode !== CORRECT_OFFICER_CODE) {
+      setMessage('❌ Invalid officer code. Ask the Guild Leader.')
+      return
+    }
+    setLoading(true)
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { character_name: charName, wow_class: charClass } }
+    })
+    if (error) setMessage('❌ ' + error.message)
+    else {
+      if (data.user) {
+        await supabase.from('profiles').insert([{ id: data.user.id, email, role: 'officer', character_name: charName, wow_class: charClass }])
+      }
+      setMessage('✅ Account created! Check your email to confirm, then log in.')
+      setIsLogin(true)
+    }
+    setLoading(false)
   }
 
   return (
     <div style={{ maxWidth: '500px', margin: '0 auto' }}>
-      <div className="card">
-        <h1 style={{ textAlign: 'center', marginBottom: '24px' }}>
-          {isLogin ? '🛡️ Officer Login' : '⚔️ Create Officer Account'}
-        </h1>
+      <div className="card" style={{ textAlign: 'center', padding: '40px 24px' }}>
+        <h1 style={{ marginBottom: '8px' }}>🛡️ Officer Login</h1>
+        <p className="sub" style={{ marginBottom: '32px' }}>
+          {isLogin ? 'Sign in to access the Admin Panel' : 'Create a new officer account'}
+        </p>
 
         {message && (
           <div style={{
-            padding: '12px',
+            padding: '12px', marginBottom: '20px', borderRadius: '6px',
             background: message.includes('❌') ? 'rgba(255,107,107,0.1)' : 'rgba(62,207,142,0.1)',
             border: `1px solid ${message.includes('❌') ? '#FF6B6B' : '#3ECF8E'}`,
-            borderRadius: '6px',
-            marginBottom: '24px',
-            color: message.includes('❌') ? '#FF6B6B' : '#3ECF8E'
+            color: message.includes('❌') ? '#FF6B6B' : '#3ECF8E', fontWeight: 'bold'
           }}>
             {message}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <form onSubmit={isLogin ? handleLogin : handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <input
             type="email"
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            style={inputStyle}
+            style={{ padding: '12px', borderRadius: '6px', border: '1px solid #1E2A45', background: 'rgba(10,14,26,0.88)', color: 'white', fontFamily: 'Lora, serif' }}
           />
           <input
             type="password"
@@ -124,86 +84,55 @@ export default function Login() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            style={inputStyle}
+            style={{ padding: '12px', borderRadius: '6px', border: '1px solid #1E2A45', background: 'rgba(10,14,26,0.88)', color: 'white', fontFamily: 'Lora, serif' }}
           />
 
-          {/* === GUILD CODE (BARA VID SIGNUP) === */}
           {!isLogin && (
-            <div style={{
-              background: 'rgba(255, 215, 0, 0.05)',
-              border: '1px solid rgba(255, 215, 0, 0.3)',
-              borderRadius: '8px',
-              padding: '16px'
-            }}>
-              <label style={{
-                display: 'block',
-                marginBottom: '8px',
-                color: '#FFD700',
-                fontWeight: 'bold',
-                fontSize: '14px',
-                fontFamily: 'Cinzel, serif',
-                letterSpacing: '1px'
-              }}>
-                🔐 Officer Code (Required)
-              </label>
+            <>
               <input
-                type="password"
-                placeholder="Enter the secret code from the Guild Leader"
+                type="text"
+                placeholder="Officer Code (ask Guild Leader)"
                 value={officerCode}
                 onChange={(e) => setOfficerCode(e.target.value)}
-                required={!isLogin}
-                style={inputStyle}
+                required
+                style={{ padding: '12px', borderRadius: '6px', border: '1px solid #1E2A45', background: 'rgba(10,14,26,0.88)', color: 'white', fontFamily: 'Lora, serif' }}
               />
-              <p style={{ fontSize: '12px', color: '#8B96B0', marginTop: '8px', marginBottom: 0 }}>
-                Don't have the code? Ask the Guild Leader in Discord!
-              </p>
-            </div>
-          )}
-
-          {!isLogin && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingTop: '16px', borderTop: '1px solid #1E2A45' }}>
-              <h3 style={{ color: '#4C8DFF', marginBottom: '4px', fontSize: '16px', fontFamily: 'Cinzel, serif', letterSpacing: '1px' }}>
-                Your Character (for Roster)
-              </h3>
               <input
                 type="text"
                 placeholder="Character Name"
                 value={charName}
                 onChange={(e) => setCharName(e.target.value)}
-                required={!isLogin}
-                style={inputStyle}
+                required
+                style={{ padding: '12px', borderRadius: '6px', border: '1px solid #1E2A45', background: 'rgba(10,14,26,0.88)', color: 'white', fontFamily: 'Lora, serif' }}
               />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-                <select value={charClass} onChange={handleClassChange} style={inputStyle}>
-                  {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-                <select value={charSpec} onChange={(e) => setCharSpec(e.target.value)} style={inputStyle}>
-                  {SPECS[charClass].map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
-                <select value={charRole} onChange={(e) => setCharRole(e.target.value)} style={inputStyle}>
-                  {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
-                </select>
-              </div>
-            </div>
+              <select
+                value={charClass}
+                onChange={(e) => setCharClass(e.target.value)}
+                style={{ padding: '12px', borderRadius: '6px', border: '1px solid #1E2A45', background: 'rgba(10,14,26,0.88)', color: 'white', fontFamily: 'Lora, serif' }}
+              >
+                {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </>
           )}
 
-          <button type="submit" className="btn" style={{ marginTop: '8px' }}>
-            {isLogin ? 'Log In' : 'Create Officer Account'}
+          <button
+            type="submit"
+            className="btn"
+            disabled={loading}
+            style={{ background: '#4C8DFF' }}
+          >
+            {loading ? 'Please wait...' : isLogin ? 'Log In' : 'Create Officer Account'}
           </button>
         </form>
 
-        <p style={{ textAlign: 'center', marginTop: '24px', fontSize: '14px', color: '#8B96B0' }}>
-          {isLogin ? 'Need an account?' : 'Already have an account?'}{' '}
+        <p style={{ marginTop: '20px', color: '#8B96B0', fontSize: '14px' }}>
+          {isLogin ? "Don't have an account? " : 'Already have an account? '}
           <button
-            onClick={() => { setIsLogin(!isLogin); setMessage(''); setOfficerCode('') }}
-            style={{ background: 'none', border: 'none', color: '#4C8DFF', cursor: 'pointer', textDecoration: 'underline', fontSize: '14px', fontFamily: 'inherit' }}
+            onClick={() => { setIsLogin(!isLogin); setMessage('') }}
+            style={{ background: 'none', border: 'none', color: '#4C8DFF', cursor: 'pointer', fontFamily: 'Lora, serif', fontSize: '14px', textDecoration: 'underline' }}
           >
             {isLogin ? 'Create one here' : 'Log in here'}
           </button>
-        </p>
-
-        <p style={{ textAlign: 'center', marginTop: '16px', fontSize: '13px', color: '#8B96B0', fontStyle: 'italic' }}>
-          ⚠️ Officer accounts are only for guild leadership.
         </p>
       </div>
     </div>
