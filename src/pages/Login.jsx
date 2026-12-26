@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 
-// The secret code to create officer accounts
+// The secret code — NEVER shown on screen. Share verbally only.
 const OFFICER_CODE = 'INSIGNIA-2026'
 
 export default function Login() {
@@ -22,9 +22,9 @@ export default function Login() {
     e.preventDefault()
     setMessage('')
     setLoading(true)
-    
+
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    
+
     if (error) {
       if (error.message.includes('Email not confirmed')) {
         setMessage('❌ You must click the link in the confirmation email first!')
@@ -40,18 +40,16 @@ export default function Login() {
   const handleRegister = async (e) => {
     e.preventDefault()
     setMessage('')
-    
-    // 1. Check the secret code first
-    // We remove spaces and convert to UPPERCASE to be 100% safe
+
+    // Check the secret code (spaces ignored, case ignored)
     const enteredCode = officerCode.replace(/\s/g, '').toUpperCase()
     const correctCode = OFFICER_CODE.replace(/\s/g, '').toUpperCase()
 
     if (enteredCode !== correctCode) {
-      setMessage('❌ INVALID CODE! You must enter exactly: INSIGNIA-2026')
+      setMessage('❌ Invalid officer code. Ask the Guild Master.')
       return
     }
 
-    // 2. If the code is correct, create the account in Supabase
     setLoading(true)
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -62,20 +60,17 @@ export default function Login() {
     if (error) {
       setMessage('❌ ' + error.message)
     } else {
-      // 3. Add the user to the profiles table as an officer
       if (data.user) {
-        await supabase.from('profiles').insert([{ 
-          id: data.user.id, 
-          email, 
-          role: 'officer', 
-          character_name: charName, 
-          wow_class: charClass 
+        await supabase.from('profiles').insert([{
+          id: data.user.id,
+          email,
+          role: 'officer',
+          character_name: charName,
+          wow_class: charClass
         }])
       }
-      
-      // 4. Show message about email confirmation
-      setMessage('✅ Account created! Check your email (and spam folder) and click the link to activate. Then you can log in.')
-      setIsLogin(true) // Switch back to the login view
+      setMessage('✅ Account created! Check your email (and spam) and click the link to activate. Then you can log in.')
+      setIsLogin(true)
     }
     setLoading(false)
   }
@@ -121,8 +116,8 @@ export default function Login() {
           {!isLogin && (
             <>
               <input
-                type="text"
-                placeholder="Officer Code (INSIGNIA-2026)"
+                type="password"
+                placeholder="Officer Code"
                 value={officerCode}
                 onChange={(e) => setOfficerCode(e.target.value)}
                 required
