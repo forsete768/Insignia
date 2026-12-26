@@ -9,6 +9,7 @@ export default function Admin() {
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
   const [isOfficer, setIsOfficer] = useState(false)
+  const [checking, setChecking] = useState(true) // ✅ Fix 3: Loading-state
   const [applications, setApplications] = useState([])
   const [profiles, setProfiles] = useState([])
   const [raidProgress, setRaidProgress] = useState([])
@@ -20,7 +21,6 @@ export default function Admin() {
   const [editingRaid, setEditingRaid] = useState(null)
   const [raidForm, setRaidForm] = useState({ name: '', raid_date: '', size: '10', status: 'open' })
 
-  // 🆕 Manage Signups States
   const [selectedSignupRaid, setSelectedSignupRaid] = useState(null)
   const [signupList, setSignupList] = useState([])
 
@@ -48,7 +48,7 @@ export default function Admin() {
 
   const checkAccess = async () => {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) { setChecking(false); return }
     setUser(user)
     const { data } = await supabase.from('profiles').select('role').eq('id', user.id).single()
     if (data && (data.role === 'officer' || data.role === 'leader')) {
@@ -58,6 +58,7 @@ export default function Admin() {
       fetchRaidProgress()
       fetchRaids()
     }
+    setChecking(false) // ✅ Fix 3: Sluta visa loading
   }
 
   const fetchApplications = async () => {
@@ -81,13 +82,9 @@ export default function Admin() {
     if (data) setRaids(data)
   }
 
-  // 🆕 Signups Functions
   const fetchSignupsForRaid = async (raidId) => {
-    const { data } = await supabase
-      .from('raid_signups')
-      .select('*')
-      .eq('raid_id', raidId)
-      .order('created_at', { ascending: true })
+    setSignupList([]) // ✅ Fix 5: Rensa innan ny hämtning
+    const { data } = await supabase.from('raid_signups').select('*').eq('raid_id', raidId).order('created_at', { ascending: true })
     if (data) setSignupList(data)
   }
 
@@ -102,11 +99,12 @@ export default function Admin() {
     }
   }
 
+  // ✅ Fix 2: Tidszon-fix vid skapande
   const handleCreateRaid = async (e) => {
     e.preventDefault()
     const { error } = await supabase.from('raids').insert([{
       name: raidForm.name,
-      raid_date: raidForm.raid_date,
+      raid_date: new Date(raidForm.raid_date).toISOString(),
       size: parseInt(raidForm.size),
       status: raidForm.status
     }])
@@ -120,11 +118,12 @@ export default function Admin() {
     }
   }
 
+  // ✅ Fix 2: Tidszon-fix vid uppdatering
   const handleUpdateRaid = async (e) => {
     e.preventDefault()
     const { error } = await supabase.from('raids').update({
       name: editingRaid.name,
-      raid_date: editingRaid.raid_date,
+      raid_date: new Date(editingRaid.raid_date).toISOString(),
       size: parseInt(editingRaid.size),
       status: editingRaid.status
     }).eq('id', editingRaid.id)
@@ -161,8 +160,14 @@ export default function Admin() {
     else setMessage('❌ Error: ' + error.message)
   }
 
+  // ✅ Fix 1: Säkerhet – kan inte ändra leader eller sig själv
   const handleMakeOfficer = async (id, currentRole) => {
+    if (currentRole === 'leader' || id === user?.id) {
+      setMessage('❌ You cannot change this role.')
+      return
+    }
     const newRole = currentRole === 'officer' ? 'member' : 'officer'
+    if (!window.confirm(`Change role to ${newRole}?`)) return
     const { error } = await supabase.from('profiles').update({ role: newRole }).eq('id', id)
     if (!error) { setMessage(`✅ Role updated to ${newRole}!`); fetchProfiles() }
     else setMessage('❌ Error: ' + error.message)
@@ -198,8 +203,6 @@ export default function Admin() {
 
   const handleLogout = async () => { await supabase.auth.signOut(); navigate('/login') }
 
-  if (!isOfficer) return (<div className="card" style={{ textAlign: 'center', padding: '40px' }}><h1>🚫 Access Denied</h1><p className="sub">You must be an Officer or Leader to view this page.</p></div>)
-
   const inputStyle = { padding: '10px', background: 'rgba(10, 14, 26, 0.88)', border: '1px solid #1E2A45', color: 'white', borderRadius: '6px', fontFamily: 'Lora, serif' }
 
   const formatDateForInput = (dateString) => {
@@ -215,14 +218,38 @@ export default function Admin() {
     return '#FF6B6B'
   }
 
+  // ✅ Fix 3: Visa loading innan behörighet är kollad
+  if (checking) {
+    return (
+      <div className="card" style={{ textAlign: 'center', padding: '40px' }}>
+        <p className="sub">Loading admin panel...</p>
+      </div>
+    )
+  }
+
+  if (!isOfficer) return (<div className="card" style={{ textAlign: 'center', padding: '40px' }}><h1>🚫 Access Denied</h1><p className="sub">You must be an Officer or Leader to view this page.</p></div>)
+
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+    <div style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '100px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <h1>🛡️ Admin Panel</h1>
         <button onClick={handleLogout} className="btn" style={{ background: '#FF6B6B' }}>Logout</button>
       </div>
 
-      {message && <p style={{ color: '#3ECF8E', marginBottom: '16px', fontWeight: 'bold', textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>{message}</p>}
+      {/* ✅ Fix 4: Fast, klickbart meddelande i hörnet */}
+      {message && (
+        <div role="status" onClick={() => setMessage('')} style={{
+          position: 'fixed', bottom: 20, right: 20, zIndex: 100, padding: '12px 16px',
+          borderRadius: 8, background: '#0D1220', border: '1px solid #1E2A45', cursor: 'pointer',
+          color: message.startsWith('❌') ? '#FF6B6B' : '#3ECF8E',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.6)',
+          fontFamily: 'Lora, serif', fontSize: '14px',
+          maxWidth: '320px'
+        }}>
+          {message}
+          <span style={{ marginLeft: '8px', fontSize: '12px', opacity: 0.6 }}>✕</span>
+        </div>
+      )}
 
       {/* === DEL 1: NYHETER === */}
       <div className="card" style={{ marginBottom: '32px' }}>
@@ -338,16 +365,20 @@ export default function Admin() {
         )}
       </div>
 
-      {/* === 🆕 DEL 5: MANAGE RAID SIGNUPS === */}
+      {/* === DEL 5: MANAGE RAID SIGNUPS === */}
       <div className="card" style={{ marginBottom: '32px' }}>
         <h2 style={{ marginBottom: '16px', color: '#E91E63' }}>📋 Manage Raid Signups</h2>
         <p className="sub" style={{ fontSize: '14px', marginBottom: '16px' }}>Select a raid to view and manage player signups. Use the × button to remove a player.</p>
 
         <div style={{ marginBottom: '16px' }}>
           <label style={{ display: 'block', marginBottom: '6px', color: '#8B96B0', fontSize: '13px' }}>Select Raid:</label>
+          {/* ✅ Fix 5: Rensa listan när man byter raid */}
           <select
             value={selectedSignupRaid || ''}
-            onChange={(e) => setSelectedSignupRaid(e.target.value ? parseInt(e.target.value) : null)}
+            onChange={(e) => {
+              setSignupList([])
+              setSelectedSignupRaid(e.target.value ? parseInt(e.target.value) : null)
+            }}
             style={{ ...inputStyle, width: '100%' }}
           >
             <option value="">-- Choose a raid --</option>
@@ -363,7 +394,6 @@ export default function Admin() {
               <p className="sub">No players have signed up for this raid yet.</p>
             ) : (
               <>
-                {/* Role summary */}
                 <div style={{
                   display: 'flex',
                   gap: '16px',
@@ -387,7 +417,6 @@ export default function Admin() {
                   </span>
                 </div>
 
-                {/* Signups list */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {signupList.map(s => (
                     <div key={s.id} style={{
@@ -521,7 +550,7 @@ export default function Admin() {
               <div key={profile.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: 'rgba(10, 14, 26, 0.7)', borderRadius: '8px', border: '1px solid #1E2A45' }}>
                 <span style={{ color: '#E6EAF2' }}>{profile.email}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{ color: profile.role === 'officer' ? '#4C8DFF' : '#8B96B0', fontWeight: 'bold', textTransform: 'capitalize', fontSize: '14px' }}>{profile.role}</span>
+                  <span style={{ color: profile.role === 'officer' ? '#4C8DFF' : profile.role === 'leader' ? '#FFD700' : '#8B96B0', fontWeight: 'bold', textTransform: 'capitalize', fontSize: '14px' }}>{profile.role}</span>
                   <button onClick={() => handleMakeOfficer(profile.id, profile.role)} className="btn ghost" style={{ padding: '6px 12px', fontSize: '11px' }}>{profile.role === 'officer' ? 'Remove Officer' : 'Make Officer'}</button>
                 </div>
               </div>
