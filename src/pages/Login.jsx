@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 
+// The secret code to create officer accounts
+const OFFICER_CODE = 'INSIGNIA-2026'
+
 export default function Login() {
   const navigate = useNavigate()
   const [isLogin, setIsLogin] = useState(true)
@@ -14,38 +17,65 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
 
   const CLASSES = ['Warrior', 'Paladin', 'Hunter', 'Rogue', 'Priest', 'Shaman', 'Mage', 'Warlock', 'Druid']
-  const CORRECT_OFFICER_CODE = 'INSIGNIA2024'
 
   const handleLogin = async (e) => {
     e.preventDefault()
     setMessage('')
     setLoading(true)
+    
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setMessage('❌ ' + error.message)
-    else navigate('/admin')
+    
+    if (error) {
+      if (error.message.includes('Email not confirmed')) {
+        setMessage('❌ You must click the link in the confirmation email first!')
+      } else {
+        setMessage('❌ ' + error.message)
+      }
+    } else {
+      navigate('/admin')
+    }
     setLoading(false)
   }
 
   const handleRegister = async (e) => {
     e.preventDefault()
     setMessage('')
-    if (officerCode !== CORRECT_OFFICER_CODE) {
-      setMessage('❌ Invalid officer code. Ask the Guild Leader.')
+    
+    // 1. Check the secret code first
+    // We remove spaces and convert to UPPERCASE to be 100% safe
+    const enteredCode = officerCode.replace(/\s/g, '').toUpperCase()
+    const correctCode = OFFICER_CODE.replace(/\s/g, '').toUpperCase()
+
+    if (enteredCode !== correctCode) {
+      setMessage('❌ INVALID CODE! You must enter exactly: INSIGNIA-2026')
       return
     }
+
+    // 2. If the code is correct, create the account in Supabase
     setLoading(true)
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { character_name: charName, wow_class: charClass } }
     })
-    if (error) setMessage('❌ ' + error.message)
-    else {
+
+    if (error) {
+      setMessage('❌ ' + error.message)
+    } else {
+      // 3. Add the user to the profiles table as an officer
       if (data.user) {
-        await supabase.from('profiles').insert([{ id: data.user.id, email, role: 'officer', character_name: charName, wow_class: charClass }])
+        await supabase.from('profiles').insert([{ 
+          id: data.user.id, 
+          email, 
+          role: 'officer', 
+          character_name: charName, 
+          wow_class: charClass 
+        }])
       }
-      setMessage('✅ Account created! Check your email to confirm, then log in.')
-      setIsLogin(true)
+      
+      // 4. Show message about email confirmation
+      setMessage('✅ Account created! Check your email (and spam folder) and click the link to activate. Then you can log in.')
+      setIsLogin(true) // Switch back to the login view
     }
     setLoading(false)
   }
@@ -87,11 +117,12 @@ export default function Login() {
             style={{ padding: '12px', borderRadius: '6px', border: '1px solid #1E2A45', background: 'rgba(10,14,26,0.88)', color: 'white', fontFamily: 'Lora, serif' }}
           />
 
+          {/* These fields ONLY show when creating a new account */}
           {!isLogin && (
             <>
               <input
                 type="text"
-                placeholder="Officer Code (ask Guild Leader)"
+                placeholder="Officer Code (INSIGNIA-2026)"
                 value={officerCode}
                 onChange={(e) => setOfficerCode(e.target.value)}
                 required
