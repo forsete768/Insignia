@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { CLASS_COLORS } from '../lib/wow'
+import NextRaid from '../components/NextRaid'
 
 const muted = { color: '#8B96B0', fontSize: '12px' }
 
-// Datum utan klockslag tolkas som lokal tid, så att dagen inte förskjuts
 const formatDate = (value, options = { month: 'short', day: 'numeric' }) => {
   if (!value) return ''
   const date = new Date(value.length === 10 ? `${value}T00:00` : value)
@@ -35,7 +35,7 @@ export default function Home() {
 
   useEffect(() => {
     const load = async () => {
-      const today = new Date().toLocaleDateString('sv-SE') // YYYY-MM-DD
+      const today = new Date().toLocaleDateString('sv-SE')
       try {
         const results = await Promise.all([
           latest('news'),
@@ -79,6 +79,8 @@ export default function Home() {
         </div>
       </div>
 
+      <NextRaid />
+
       {failed && <p role="alert" style={{ color: '#FF6B6B', marginBottom: '16px' }}>Some content could not be loaded. Try refreshing the page.</p>}
       {loading && <p className="sub" style={{ textAlign: 'center' }}>Loading...</p>}
 
@@ -89,10 +91,8 @@ export default function Home() {
               <h3 style={{ marginBottom: '16px', color: '#4C8DFF' }}>🗓️ Upcoming Raids</h3>
               {raids.length === 0 ? <p className="sub">No upcoming raids scheduled yet.</p> : raids.map(raid => (
                 <div key={raid.id} style={{ padding: '12px', background: 'rgba(10,14,26,0.7)', borderRadius: '8px', marginBottom: '12px', border: '1px solid #1E2A45' }}>
-                  <div style={{ fontWeight: 'bold', color: '#E6EAF2', fontFamily: 'Cinzel, serif' }}>{raid.name}</div>
-                  <div style={muted}>
-                    {formatDate(raid.raid_date, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  </div>
+                  <div style={{ fontWeight: 'bold', color: '#E6EAF2' }}>{raid.name}</div>
+                  <div style={muted}>{formatDate(raid.raid_date, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
                 </div>
               ))}
             </div>
