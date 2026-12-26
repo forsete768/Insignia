@@ -29,22 +29,20 @@ function ActivityList({ title, color, to, items, empty, renderItem }) {
 }
 
 export default function Home() {
-  const [data, setData] = useState({ news: [], raids: [], guides: [], threads: [] })
+  const [data, setData] = useState({ news: [], guides: [], threads: [] })
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const load = async () => {
-      const today = new Date().toLocaleDateString('sv-SE')
       try {
         const results = await Promise.all([
           latest('news'),
-          supabase.from('raids').select('*').eq('status', 'open').gte('raid_date', today).order('raid_date').limit(3),
           latest('guides'),
           latest('forum_threads')
         ])
-        const [news, raids, guides, threads] = results.map(r => r.data ?? [])
-        setData({ news, raids, guides, threads })
+        const [news, guides, threads] = results.map(r => r.data ?? [])
+        setData({ news, guides, threads })
         setFailed(results.some(r => r.error))
       } catch {
         setFailed(true)
@@ -55,7 +53,7 @@ export default function Home() {
     load()
   }, [])
 
-  const { news, raids, guides, threads } = data
+  const { news, guides, threads } = data
 
   return (
     <>
@@ -77,23 +75,12 @@ export default function Home() {
 
       {!loading && (
         <>
-          <div className="grid grid-2" style={{ marginBottom: '24px' }}>
-            <div className="card">
-              <h3 style={{ marginBottom: '16px', color: '#4C8DFF' }}>🗓️ Upcoming Raids</h3>
-              {raids.length === 0 ? <p className="sub">No upcoming raids scheduled yet.</p> : raids.map(raid => (
-                <div key={raid.id} style={{ padding: '12px', background: 'rgba(10,14,26,0.7)', borderRadius: '8px', marginBottom: '12px', border: '1px solid #1E2A45' }}>
-                  <div style={{ fontWeight: 'bold', color: '#E6EAF2' }}>{raid.name}</div>
-                  <div style={muted}>{formatDate(raid.raid_date, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
-                </div>
+          <div className="card">
+            <h3 style={{ marginBottom: '16px', color: '#FF6B6B' }}>⚔️ Classes</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {Object.entries(CLASS_COLORS).map(([cls, color]) => (
+                <span key={cls} style={{ color, fontWeight: 'bold', background: 'rgba(30,42,69,0.8)', padding: '4px 12px', borderRadius: '20px' }}>{cls}</span>
               ))}
-            </div>
-            <div className="card">
-              <h3 style={{ marginBottom: '16px', color: '#FF6B6B' }}>⚔️ Classes</h3>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {Object.entries(CLASS_COLORS).map(([cls, color]) => (
-                  <span key={cls} style={{ color, fontWeight: 'bold', background: 'rgba(30,42,69,0.8)', padding: '4px 12px', borderRadius: '20px' }}>{cls}</span>
-                ))}
-              </div>
             </div>
           </div>
 
