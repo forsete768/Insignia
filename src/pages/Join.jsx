@@ -11,7 +11,7 @@ export default function Join() {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const CORRECT_GUILD_CODE = 'INSIGNIA-GUILD'
+  const CORRECT_GUILD_CODE = 'raiders60'
 
   const handleJoin = async (e) => {
     e.preventDefault()
