@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { CLASSES, SPECS, ROLES, CLASS_COLORS } from '../lib/wow'
 
+const GUILD_CODE = 'raiders60'
+
 export default function Join() {
   const [charName, setCharName] = useState('')
   const [charClass, setCharClass] = useState('Warrior')
@@ -11,12 +13,10 @@ export default function Join() {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const CORRECT_GUILD_CODE = 'raiders60'
-
   const handleJoin = async (e) => {
     e.preventDefault()
     setMessage('')
-    if (guildCode !== CORRECT_GUILD_CODE) {
+    if (guildCode.trim().toLowerCase() !== GUILD_CODE.toLowerCase()) {
       setMessage('❌ Invalid guild code. Ask an officer in Discord.')
       return
     }
@@ -95,7 +95,7 @@ export default function Join() {
 
           <input
             type="text"
-            placeholder="Guild Invite Code (ask an officer)"
+            placeholder="Guild Invite Code"
             value={guildCode}
             onChange={(e) => setGuildCode(e.target.value)}
             required
