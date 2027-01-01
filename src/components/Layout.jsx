@@ -6,8 +6,9 @@ const links = [
   { to: '/forum', label: 'Forum' },
   { to: '/roster', label: 'Roster' },
   { to: '/raids', label: 'Raids' },
-  { to: '/progress', label: 'Progress' }, // <-- Viktigt!
+  { to: '/progress', label: 'Progress' },
   { to: '/guides', label: 'Guides' },
+  { to: '/addons', label: 'Addons' },
   { to: '/apply', label: 'Apply' },
   { to: '/admin', label: 'Admin' },
 ]
