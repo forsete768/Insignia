@@ -2,18 +2,20 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useState } from 'react'
 
 const links = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/forum', label: 'Forum' },
-  { to: '/roster', label: 'Roster' },
-  { to: '/raids', label: 'Raids' },
-  { to: '/progress', label: 'Progress' },
-  { to: '/guides', label: 'Guides' },
-  { to: '/addons', label: 'Addons' },
-  { to: '/apply', label: 'Apply' },
-  { to: '/admin', label: 'Admin' },
+  { to: '/', label: '🏠 Home', end: true },
+  { to: '/forum', label: '💬 Forum' },
+  { to: '/roster', label: '👥 Roster' },
+  { to: '/raids', label: '⚔️ Raids' },
+  { to: '/progress', label: '📊 Progress' },
+  { to: '/guides', label: '📖 Guides' },
+  { to: '/addons', label: '🧩 Addons' },
+  { to: '/apply', label: '📝 Apply' },
+  { to: '/admin', label: '🛡️ Admin' },
+  { to: '/login', label: '🔐 Officer Login', special: true },
 ]
 
 export default function Layout() {
+  const [menuOpen, setMenuOpen] = useState(false)
   const [showPlayer, setShowPlayer] = useState(false)
   const [currentTrack, setCurrentTrack] = useState(0)
 
@@ -23,19 +25,122 @@ export default function Layout() {
   ]
 
   const switchTrack = (index) => setCurrentTrack(index)
+  const closeMenu = () => setMenuOpen(false)
 
   return (
     <>
-      <header className="header">
-        <div className="container header-inner">
-          <NavLink to="/" className="logo">INSI<span>G</span>NIA</NavLink>
-          <nav className="nav">
-            {links.map(l => (
-              <NavLink key={l.to} to={l.to} end={l.end}>{l.label}</NavLink>
-            ))}
-            <NavLink to="/login">Officer Login</NavLink>
-          </nav>
+      <header className="header" style={{
+        borderBottom: '2px solid #FFD700',
+        position: 'sticky',
+        top: 0,
+        zIndex: 200,
+        background: 'rgba(10, 14, 26, 0.98)',
+        backdropFilter: 'blur(10px)'
+      }}>
+        <div className="container header-inner" style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '14px 24px',
+          maxWidth: '1200px',
+          margin: '0 auto'
+        }}>
+          
+          {/* Logotyp med magisk runa-glow */}
+          <NavLink to="/" className="logo" onClick={closeMenu} style={{ textDecoration: 'none' }}>
+            <span style={{
+              fontFamily: 'Cinzel, serif',
+              fontSize: '32px',
+              fontWeight: 'bold',
+              color: '#E6EAF2',
+              letterSpacing: '8px',
+              textShadow: '0 0 10px rgba(255, 215, 0, 0.8), 0 0 20px rgba(255, 215, 0, 0.6), 0 0 40px rgba(255, 215, 0, 0.4), 0 0 80px rgba(255, 215, 0, 0.2)',
+              transition: 'all 0.3s ease'
+            }}>
+              INSI<span style={{ color: '#FFD700', textShadow: '0 0 15px rgba(255, 215, 0, 1), 0 0 30px rgba(255, 215, 0, 0.8), 0 0 60px rgba(255, 215, 0, 0.5)' }}>G</span>NIA
+            </span>
+          </NavLink>
+
+          {/* Menu-knapp */}
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            style={{
+              background: menuOpen ? 'rgba(255, 215, 0, 0.15)' : 'transparent',
+              border: `1px solid ${menuOpen ? '#FFD700' : '#1E2A45'}`,
+              color: '#FFD700',
+              fontSize: '20px',
+              padding: '10px 18px',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontFamily: 'Cinzel, serif',
+              fontWeight: 'bold',
+              letterSpacing: '2px',
+              transition: 'all 0.2s',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}
+            onMouseEnter={e => { if (!menuOpen) { e.target.style.background = 'rgba(255, 215, 0, 0.15)'; e.target.style.borderColor = '#FFD700' }}}
+            onMouseLeave={e => { if (!menuOpen) { e.target.style.background = 'transparent'; e.target.style.borderColor = '#1E2A45' }}}
+            title="Toggle Menu"
+          >
+            {menuOpen ? '✕ CLOSE' : '☰ MENU'}
+          </button>
         </div>
+
+        {/* Dropdown-menyn */}
+        {menuOpen && (
+          <div style={{
+            background: 'rgba(10, 14, 26, 0.98)',
+            borderTop: '1px solid #1E2A45',
+            padding: '20px 24px',
+            maxWidth: '1200px',
+            margin: '0 auto',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '10px',
+            justifyContent: 'center',
+            borderBottom: '2px solid #FFD700'
+          }}>
+            {links.map(l => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                end={l.end}
+                onClick={closeMenu}
+                style={({ isActive }) => ({
+                  padding: '12px 22px',
+                  borderRadius: '8px',
+                  textDecoration: 'none',
+                  color: isActive ? '#FFD700' : (l.special ? '#4C8DFF' : '#B8C2D9'),
+                  background: isActive ? 'rgba(255, 215, 0, 0.15)' : (l.special ? 'rgba(76, 141, 255, 0.1)' : 'rgba(30, 42, 69, 0.4)'),
+                  fontWeight: isActive ? 'bold' : 'normal',
+                  fontSize: '14px',
+                  fontFamily: 'Cinzel, serif',
+                  letterSpacing: '1px',
+                  border: isActive ? '1px solid #FFD700' : (l.special ? '1px solid #4C8DFF' : '1px solid transparent'),
+                  transition: 'all 0.2s',
+                  minWidth: '140px',
+                  textAlign: 'center'
+                })}
+                onMouseEnter={e => {
+                  if (!e.target.style.border.includes('#FFD700') && !e.target.style.border.includes('#4C8DFF')) {
+                    e.target.style.background = 'rgba(255, 215, 0, 0.1)';
+                    e.target.style.color = '#FFD700';
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (!e.target.style.border.includes('#FFD700') && !e.target.style.border.includes('#4C8DFF')) {
+                    e.target.style.background = 'rgba(30, 42, 69, 0.4)';
+                    e.target.style.color = '#B8C2D9';
+                  }
+                }}
+              >
+                {l.label}
+              </NavLink>
+            ))}
+          </div>
+        )}
       </header>
 
       <main className="container page"><Outlet /></main>
