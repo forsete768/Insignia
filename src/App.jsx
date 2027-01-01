@@ -1,5 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
-import Layout from './components/Layout'
+import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
 import Forum from './pages/Forum'
 import Roster from './pages/Roster'
@@ -14,22 +13,18 @@ import Addons from './pages/Addons'
 
 export default function App() {
   return (
-    <Router>
-      <Layout>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/forum" element={<Forum />} />
-          <Route path="/roster" element={<Roster />} />
-          <Route path="/raids" element={<Raids />} />
-          <Route path="/progress" element={<Progress />} />
-          <Route path="/guides" element={<Guides />} />
-          <Route path="/addons" element={<Addons />} />
-          <Route path="/apply" element={<Apply />} />
-          <Route path="/join" element={<Join />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/admin" element={<Admin />} />
-        </Routes>
-      </Layout>
-    </Router>
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/forum" element={<Forum />} />
+      <Route path="/roster" element={<Roster />} />
+      <Route path="/raids" element={<Raids />} />
+      <Route path="/progress" element={<Progress />} />
+      <Route path="/guides" element={<Guides />} />
+      <Route path="/addons" element={<Addons />} />
+      <Route path="/apply" element={<Apply />} />
+      <Route path="/join" element={<Join />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/admin" element={<Admin />} />
+    </Routes>
   )
 }
