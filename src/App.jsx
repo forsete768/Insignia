@@ -14,8 +14,8 @@ import Addons from './pages/Addons'
 
 export default function App() {
   return (
-    <Layout>
-      <Routes>
+    <Routes>
+      <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/forum" element={<Forum />} />
         <Route path="/roster" element={<Roster />} />
@@ -27,7 +27,7 @@ export default function App() {
         <Route path="/join" element={<Join />} />
         <Route path="/login" element={<Login />} />
         <Route path="/admin" element={<Admin />} />
-      </Routes>
-    </Layout>
+      </Route>
+    </Routes>
   )
 }
